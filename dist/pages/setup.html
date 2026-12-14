@@ -149,12 +149,22 @@
       const form = document.getElementById('form');
       const status = document.getElementById('status');
       const button = document.getElementById('submit');
+      const field = document.getElementById('csrf');
+      // Token boleh datang lewat tautan sekali pakai (?t=...) supaya tidak perlu disalin.
+      const fromLink = new URLSearchParams(location.search).get('t');
+      if (fromLink) field.value = fromLink;
+
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const key = document.getElementById('key').value.trim();
-        const csrf = document.getElementById('csrf').value;
+        const csrf = field.value;
         if (key.length < 20) {
           status.textContent = 'Kunci tampak terlalu pendek.';
+          status.className = 'bad';
+          return;
+        }
+        if (!csrf) {
+          status.textContent = 'Tautan penyiapan tidak memuat token. Buka tautan yang diberikan apa adanya.';
           status.className = 'bad';
           return;
         }
@@ -173,6 +183,7 @@
           if (data.ok) {
             form.reset();
             button.textContent = 'Tersimpan';
+            history.replaceState(null, '', '/setup');
           } else {
             button.disabled = false;
           }

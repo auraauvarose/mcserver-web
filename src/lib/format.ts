@@ -29,7 +29,7 @@ export function gib(value: number | null | undefined): string {
 
 /** 46560000 ms → "12j 56m" */
 export function duration(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms <= 0) return '—';
+  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) return '–';
   const totalSeconds = Math.floor(ms / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);

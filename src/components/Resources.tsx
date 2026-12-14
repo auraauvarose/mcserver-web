@@ -1,94 +1,69 @@
-import type { JSX } from 'react';
-import { IconCpu } from './Icons';
+import { Icon } from './Icons';
 import { CountUp, Gauge } from './Gauge';
+import { ConfigList } from './Panels';
 import type { ServerSnapshot } from '../lib/types';
-import { count, gib, ratio } from '../lib/format';
+import { count, duration, GIB, MIB, ratio } from '../lib/format';
 import shared from '../styles/shared.module.css';
 import styles from './Resources.module.css';
 
-interface ResourcesProps {
-  snapshot: ServerSnapshot | null;
+const archive = {
+  cpu_absolute: 1.5,
+  memory_bytes: 901.89 * MIB,
+  disk_bytes: 441.59 * MIB,
+  uptime: (12 * 3600 + 56 * 60 + 40) * 1000,
+};
+
+function size(value: number | null | undefined) {
+  if (value == null) return '–';
+  const [scale, unit] = value >= GIB ? [GIB, 'GiB'] : value >= MIB ? [MIB, 'MiB'] : [1024, 'KiB'];
+  return `${(value / scale).toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${unit}`;
 }
 
-const MIB = 1024 * 1024;
-
-/** Pemakaian CPU, RAM, disk, dan jaringan dari panel. */
-export function Resources({ snapshot }: ResourcesProps): JSX.Element {
-  const live = Boolean(snapshot?.key_ok && snapshot.resources);
+export function Resources({ snapshot, archived, live }: {
+  snapshot: ServerSnapshot | null; archived: boolean; live: boolean;
+}) {
   const usage = snapshot?.resources?.resources;
+  const data = archived ? archive : usage;
   const limits = snapshot?.resources?.limits;
-  const cpuPercent = snapshot?.stats?.cpu_pct ?? null;
-
-  // Batas datang dari stats (panel Solare tidak mengirim objek limits).
-  const memoryMax = snapshot?.stats?.memory_limit_bytes ?? (limits?.memory ? limits.memory * MIB : null);
-  const diskMax = snapshot?.stats?.disk_limit_bytes ?? (limits?.disk ? limits.disk * MIB : null);
-  const cpuLimit = snapshot?.stats?.cpu_limit ?? limits?.cpu ?? null;
-  const rx = usage?.network_rx_bytes ?? null;
-  const tx = usage?.network_tx_bytes ?? null;
-  const networkTotal = rx === null && tx === null ? null : (rx ?? 0) + (tx ?? 0);
-
-  const tone = cpuPercent === null ? 'grass' : cpuPercent >= 85 ? 'red' : cpuPercent >= 60 ? 'gold' : 'grass';
+  const stats = snapshot?.stats;
+  const cpu = stats?.cpu_pct ?? data?.cpu_absolute ?? null;
+  const cpuLimit = archived ? 100 : stats?.cpu_limit ?? limits?.cpu;
+  const memoryMax = archived ? 5 * GIB : stats?.memory_limit_bytes ?? (limits?.memory && limits.memory * MIB);
+  const diskMax = archived ? 25 * GIB : stats?.disk_limit_bytes ?? (limits?.disk && limits.disk * MIB);
+  const rx = usage?.network_rx_bytes;
+  const tx = usage?.network_tx_bytes;
+  const state = archived ? 'Arsip Solare' : !snapshot ? 'Memuat' : live && usage ? 'Solare' : 'Tertunda';
 
   return (
-    <section className={styles.section} aria-labelledby="resources-title">
-      <header className={styles.head}>
-        <h2 id="resources-title" className={styles.title}>
-          <IconCpu aria-hidden="true" />
-          Pemakaian server
-        </h2>
-        <span className={`${shared.tag} ${live ? shared.tagLive : shared.tagWait}`}>
-          {live ? 'panel · live' : 'panel · tertunda'}
-        </span>
-      </header>
-
-      {live ? (
-        <div className={styles.grid}>
-          <Gauge
-            label="CPU"
-            value={cpuPercent === null ? '—' : `${count(cpuPercent, 1)}%`}
-            detail={cpuLimit ? `Batas ${cpuLimit}% CPU` : 'Persen dari satu inti CPU'}
-            percent={cpuPercent}
-            tone={tone}
-          />
-          <Gauge
-            label="RAM"
-            value={<CountUp value={usage?.memory_bytes ?? null} format={(v) => gib(v)} />}
-            detail={memoryMax ? `dari ${gib(memoryMax)}` : 'Batas memori tidak dilaporkan panel'}
-            percent={ratio(usage?.memory_bytes ?? null, memoryMax)}
-            tone="sky"
-          />
-          <Gauge
-            label="Disk"
-            value={<CountUp value={usage?.disk_bytes ?? null} format={(v) => gib(v)} />}
-            detail={diskMax ? `dari ${gib(diskMax)}` : 'Batas disk tidak dilaporkan panel'}
-            percent={ratio(usage?.disk_bytes ?? null, diskMax)}
-            tone="gold"
-          />
-          <Gauge
-            label="Jaringan"
-            value={
-              networkTotal === null
-                ? '—'
-                : networkTotal < MIB
-                  ? `${count(networkTotal / 1024, 0)} KiB`
-                  : `${count(networkTotal / MIB, 1)} MiB`
-            }
-            detail={
-              networkTotal === null
-                ? 'Menunggu data panel'
-                : `Turun ${count((rx ?? 0) / MIB, 1)} · naik ${count((tx ?? 0) / MIB, 1)} MiB`
-            }
-            percent={networkTotal ? ((rx ?? 0) / networkTotal) * 100 : null}
-            tone="sky"
-          />
-        </div>
+    <section className={shared.pane} aria-labelledby="resources-title">
+      <div className={shared.paneHead}>
+        <h2 id="resources-title" className={shared.paneTitle}><Icon name="chip" />Sumber daya</h2>
+        <span className={shared.tag}>{state}</span>
+      </div>
+      {data ? (
+        <>
+          <div className={styles.grid}>
+            <Gauge label="CPU" icon="chip" value={cpu == null ? '–' : `${count(cpu, 1)}%`}
+              detail={cpuLimit ? `${cpuLimit}%` : undefined} percent={cpuLimit ? ratio(cpu, cpuLimit) : cpu} />
+            <Gauge label="RAM" icon="ram" value={<CountUp value={data.memory_bytes ?? null} format={size} />}
+              detail={memoryMax ? size(memoryMax) : undefined} percent={ratio(data.memory_bytes, memoryMax)} tone="sky" />
+            <Gauge label="Disk" icon="disk" value={<CountUp value={data.disk_bytes ?? null} format={size} />}
+              detail={diskMax ? size(diskMax) : undefined} percent={ratio(data.disk_bytes, diskMax)} tone="gold" />
+          </div>
+          <dl className={styles.details}>
+            <dt>Waktu aktif</dt><dd>{duration(stats?.uptime_ms ?? data.uptime)}</dd>
+            {archived && <><dt>Build Paper</dt><dd>26.3-277</dd></>}
+            {(rx != null || tx != null) && <>
+              <dt>Jaringan{rx != null && tx != null && ` · ${size(rx + tx)}`}</dt>
+              <dd>↓ {size(rx)} · ↑ {size(tx)}</dd>
+            </>}
+          </dl>
+        </>
       ) : (
-        <p className={styles.note}>
-          {snapshot?.panel_error
-            ? `Panel menjawab: ${snapshot.panel_error}. Angka pemakaian muncul setelah kunci panel terpasang.`
-            : 'Menunggu kunci panel. Status publik tetap berjalan tanpa kunci.'}
-        </p>
+        <p className={shared.empty}>{!snapshot ? 'Membaca pemakaian server…' : snapshot.panel_error
+          ? 'Panel tidak merespons. Coba cek ulang status server.' : 'Panel belum membagikan data pemakaian.'}</p>
       )}
+      {snapshot && <ConfigList properties={snapshot.properties} />}
     </section>
   );
 }

@@ -1,54 +1,69 @@
-import { motion } from 'framer-motion';
-import type { JSX } from 'react';
-import { IconBan, IconServer } from './Icons';
-import type { BanEntry, ServerProperties } from '../lib/types';
+import { Fragment } from 'react';
+import { Icon } from './Icons';
+import type { BanEntry, PublicStatus, ServerProperties } from '../lib/types';
+import type { LogItem } from '../hooks/useServerStream';
 import { banUntil } from '../lib/format';
 import shared from '../styles/shared.module.css';
 import styles from './Panels.module.css';
 
-interface BanListProps {
-  bans: BanEntry[] | null;
+export function Players({ status, loading, lines, source }: {
+  status: PublicStatus | null; loading: boolean; lines: LogItem[]; source: string;
+}) {
+  const players = status?.online ? status.players : null;
+  const names = (players?.list ?? []).filter(player => player?.name).slice(0, 200);
+  const events = lines.filter(line => line.player && line.action).slice(-100).reverse();
+  const note = !status ? (loading ? 'Memeriksa pemain…' : 'Status belum tersedia. Coba cek ulang.')
+    : !status.online ? 'Server sedang offline.'
+    : players?.online === 0 ? 'Belum ada pemain online.'
+    : names.length ? 'Server mungkin hanya membagikan sebagian nama.' : 'Server tidak membagikan nama pemain.';
+
+  return (
+    <>
+      <section className={shared.pane} aria-labelledby="players-title">
+        <div className={shared.paneHead}>
+          <h2 className={shared.paneTitle} id="players-title"><Icon name="users" />Pemain online</h2>
+          {players?.online != null && <span className={shared.note}>{players.online} online{players.max != null && ` dari ${players.max} slot`}</span>}
+        </div>
+        <ul className={styles.records}>
+          {names.map((player, index) => <li key={player.uuid ?? index}><strong>{player.name}</strong></li>)}
+        </ul>
+        <p className={shared.empty}>{note}</p>
+      </section>
+      <section className={shared.pane} aria-labelledby="activity-title">
+        <div className={shared.paneHead}>
+          <h2 id="activity-title">Aktivitas pemain</h2><span className={shared.tag}>{source}</span>
+        </div>
+        <ul className={styles.records}>
+          {events.map(line => <li key={line.uid}><strong>{line.player}</strong><span>{line.action}</span><time>{line.time}</time></li>)}
+        </ul>
+        <p className={shared.empty}>{events.length ? 'Maksimal 100 aktivitas terbaru dari log, bukan daftar pemain online.'
+          : 'Belum ada catatan masuk atau keluar. Impor log untuk melihat riwayat.'}</p>
+      </section>
+    </>
+  );
 }
 
-export function BanList({ bans }: BanListProps): JSX.Element {
+export function BanList({ bans, local, loading, onImport }: {
+  bans: BanEntry[] | null; local: boolean; loading: boolean; onImport: () => void;
+}) {
   return (
     <section className={shared.pane} aria-labelledby="ban-title">
-      <header className={shared.paneHead}>
-        <h2 id="ban-title" className={shared.paneTitle}>
-          <IconBan aria-hidden="true" />
-          Daftar ban aktif
-        </h2>
-        <span className={`${shared.tag} ${bans ? shared.tagLive : shared.tagWait}`}>
-          {bans ? `${bans.length} aktif` : 'menunggu panel'}
-        </span>
-      </header>
-      <div className={styles.body}>
-        {bans === null ? (
-          <p className={styles.empty}>
-            Daftar ban dibaca dari banned-players.json lewat panel. Ban yang sudah kedaluwarsa tidak dihitung.
-          </p>
-        ) : bans.length === 0 ? (
-          <p className={styles.empty}>Tidak ada pemain yang sedang diblokir.</p>
-        ) : (
-          <ul className={styles.list}>
-            {bans.map((entry) => (
-              <motion.li
-                key={`${entry.name}-${entry.expires ?? 'permanen'}-${entry.reason ?? ''}`}
-                className={styles.item}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28 }}
-              >
-                <div className={styles.rowTop}>
-                  <span className={styles.name}>{entry.name}</span>
-                  <span className={styles.until}>{banUntil(entry)}</span>
-                </div>
-                {entry.reason ? <p className={styles.reason}>{entry.reason}</p> : null}
-              </motion.li>
-            ))}
-          </ul>
-        )}
+      <div className={shared.paneHead}>
+        <h2 id="ban-title" className={shared.paneTitle}><Icon name="ban" />Daftar ban aktif</h2>
+        <button type="button" onClick={onImport}>Impor file</button>
       </div>
+      <p className={shared.empty}>
+        {bans === null ? (loading ? 'Membaca daftar ban…' : <>Panel belum menyediakan daftar ban. Impor <code>banned-players.json</code> dari folder utama server.</>) : (
+          <>{local ? 'File lokal' : 'Panel Solare'} · {bans.length ? `${bans.length} pemain dengan ban aktif.` : 'Tidak ada pemain yang diblokir.'} Ban kedaluwarsa tidak dihitung.</>
+        )}
+      </p>
+      <ul className={styles.records}>
+        {bans?.map((entry, index) => (
+          <li key={`${entry.name}-${index}`}>
+            <strong>{entry.name}</strong>{entry.reason && <span>{entry.reason}</span>}<small>{banUntil(entry)}</small>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -66,49 +81,16 @@ const LABELS: Array<[keyof ServerProperties, string]> = [
   ['simulation_distance', 'Jarak simulasi'],
 ];
 
-interface ConfigListProps {
-  properties: ServerProperties | null;
-}
-
-export function ConfigList({ properties }: ConfigListProps): JSX.Element {
-  const rows = properties
-    ? LABELS.filter(([key]) => {
-        const value = properties[key];
-        return value !== undefined && value !== '';
-      })
-    : [];
-
+export function ConfigList({ properties }: { properties: ServerProperties | null }) {
+  const rows = LABELS.filter(([key]) => properties?.[key] != null && properties[key] !== '');
   return (
-    <section className={shared.pane} aria-labelledby="config-title">
-      <header className={shared.paneHead}>
-        <h2 id="config-title" className={shared.paneTitle}>
-          <IconServer aria-hidden="true" />
-          Konfigurasi server
-        </h2>
-        <span className={shared.tag}>server.properties</span>
-      </header>
-      <div className={styles.body}>
-        {properties === null ? (
-          <p className={styles.empty}>
-            Dibaca dari server.properties lewat panel. Kata sandi RCON dan nilai sensitif lain tidak ditampilkan.
-          </p>
-        ) : (
-          <dl className={styles.config}>
-            {rows.map(([key, label]) => (
-              <Row key={key} label={label} value={String(properties[key])} />
-            ))}
-          </dl>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }): JSX.Element {
-  return (
-    <>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </>
+    <details className={styles.config}>
+      <summary>Konfigurasi server</summary>
+      {properties && rows.length ? (
+        <dl>
+          {rows.map(([key, label]) => <Fragment key={key}><dt>{label}</dt><dd>{String(properties[key])}</dd></Fragment>)}
+        </dl>
+      ) : <p className={shared.empty}>Panel belum mengirim konfigurasi. Coba cek ulang nanti.</p>}
+    </details>
   );
 }

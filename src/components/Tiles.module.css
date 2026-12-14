@@ -1,111 +1,70 @@
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.tile {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-  padding: 16px 18px 18px;
+  background: var(--pane);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--pane-alt), var(--pane));
-  box-shadow: var(--shadow-stone);
-  transition: border-color 0.25s var(--ease-block);
+  border-top: 2px solid #384451;
+  border-radius: 0 0 10px 10px;
+  padding: 23px 0;
 }
-
-.tile:hover {
-  border-color: var(--line-strong);
-}
-
-.tileHead {
+.metric {
   display: flex;
   align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
+  min-width: 0;
+  padding: 0 clamp(16px, 2.1vw, 32px);
+  gap: 16px;
 }
-
-.tileHead h3 {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.tileIcon {
-  display: inline-flex;
-  color: var(--grass);
-}
-
-.tileIcon svg {
-  width: 19px;
-  height: 19px;
-}
-
-.tileValue {
-  font-family: var(--font-mono);
-  font-size: clamp(24px, 2.6vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  color: var(--ink);
+.metric + .metric { border-left: 1px solid #39424b; }
+.metric:last-child { padding-right: 16px; }
+.metric dl { min-width: 0; }
+.metric dt { font-size: 13px; font-weight: 550; color: var(--muted); }
+.metric dd {
+  font-size: 21px;
+  font-weight: 720;
+  line-height: 1.45;
+  letter-spacing: -.4px;
+  margin-top: 2px;
   overflow-wrap: anywhere;
 }
-
-.compactValue {
-  font-size: clamp(17px, 1.8vw, 21px);
+.metric small { font-size: 16px; font-weight: 500; letter-spacing: 0; }
+.metric .compact { font-size: 15px; letter-spacing: 0; }
+.metric dd button { margin-block: -10px; font-size: 15px; max-width: 100%; }
+.metric > button { margin-left: auto; }
+.metric > button:disabled svg { animation: turn .7s linear 4; }
+.metric > svg { animation: pop .42s var(--ease) backwards; }
+.metric:nth-child(2) > svg { animation-delay: 70ms; }
+.metric:nth-child(3) > svg { animation-delay: 140ms; }
+.metric:nth-child(4) > svg { animation-delay: 210ms; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes pop {
+  from { transform: translateY(6px) scale(.75); opacity: 0; }
+  75% { transform: translateY(-2px) scale(1.04); }
 }
-
-.tileValue small {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
+@media (max-width: 1020px) {
+  .metric { gap: 10px; padding-inline: 14px; }
+  .metric dd { font-size: 18px; }
+  .metric dt { font-size: 12px; }
+  .metric:last-child { padding-right: 6px; }
 }
-
-.tileNote {
-  font-size: 13px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
+@media (max-width: 850px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0,1fr)); padding: 0; }
+  .metric { padding: 15px 5vw; gap: 14px; }
+  .metric:nth-child(3) { border-left: 0; }
+  .metric:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .metric dd { font-size: 19px; }
+  .metric dt { font-size: 13px; }
+  .metric:last-child { padding-right: 3vw; }
 }
-
-.tileAction {
-  justify-self: start;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: #232d27;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: var(--shadow-stone);
+@media (max-width: 620px) {
+  .metric { padding: 13px 12px; gap: 9px; }
+  .metric dt { font-size: 12px; }
+  .metric dd { font-size: 16px; }
+  .metric dd button, .metric small { font-size: 14px; }
+  .metric:last-child { padding-right: 2px; gap: 6px; }
+  .metric:last-child dd { font-size: 14px; }
 }
-
-.tileAction:hover {
-  background: #2c3a31;
-  border-color: var(--grass-dark);
-}
-
-.tileAction:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
-@media (max-width: 900px) {
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 460px) {
-  .tile {
-    padding: 13px 13px 15px;
-  }
-
-  .tileValue {
-    font-size: 22px;
-  }
+@media (max-width: 395px) {
+  .metric { gap: 6px; padding-inline: 9px; }
+  .metric:last-child > svg { display: none; }
+  .metric dd button { font-size: 13px; }
 }

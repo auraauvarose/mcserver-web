@@ -1,59 +1,78 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ConnectionState, LogLine, ServerSnapshot } from '../lib/types';
+import type { BanEntry, ConnectionState, LogLine, ServerSnapshot } from '../lib/types';
 
 const MAX_LINES = 400;
+const MAX_LOCAL = 5000;
 
-/** Baris log dengan kunci tetap, supaya animasi tidak diulang tiap kiriman. */
 export interface LogItem extends LogLine {
   uid: number;
 }
 
-interface StreamResult {
+export interface StreamResult {
   snapshot: ServerSnapshot | null;
   log: LogItem[];
+  local: boolean;
   connection: ConnectionState;
   reconnect: () => void;
+  setLocalLog: (lines: LogLine[]) => void;
+  setLocalBans: (bans: BanEntry[]) => void;
+}
+
+export const ARCHIVE_LOG: LogLine[] = [
+  { time: '15:34:04', level: 'WARN', kind: 'Warn', message: 'Server berjalan dalam mode offline/insecure.' },
+  { time: '15:34:05', level: 'INFO', kind: 'Info', message: 'Dunia "world" siap (1,398 detik).' },
+  { time: '15:34:06', level: 'INFO', kind: 'Info', message: 'Server siap (31,898 detik).' },
+  { time: '15:34:13', level: 'INFO', kind: 'Info', message: 'Server menjalankan Paper 26.3-277-ver.' },
+  { time: '16:16:43', level: 'INFO', kind: 'Masuk', message: 'DahIcee joined the game', player: 'DahIcee', action: 'Masuk' },
+  { time: '16:17:12', level: 'INFO', kind: 'Keluar', message: 'DahIcee left the game', player: 'DahIcee', action: 'Keluar' },
+];
+
+function withUid(lines: LogLine[], offset: number): LogItem[] {
+  return lines.map((line, index) => ({ ...line, uid: offset + index }));
 }
 
 /**
  * Membaca /api/sse. Setiap pesan berisi potret lengkap server, jadi tidak ada
- * state yang perlu digabung di sisi klien.
+ * state yang perlu digabung di sisi klien. Tanpa panel, log arsip tetap tampil.
  */
 export function useServerStream(): StreamResult {
   const [snapshot, setSnapshot] = useState<ServerSnapshot | null>(null);
-  const [log, setLog] = useState<LogItem[]>([]);
+  const [log, setLog] = useState<LogItem[]>(() => withUid(ARCHIVE_LOG, 0));
   const [connection, setConnection] = useState<ConnectionState>({ phase: 'connecting', attempt: 0 });
-  const sourceRef = useRef<EventSource | null>(null);
-  const seenRef = useRef<Set<string>>(new Set());
-  const uidRef = useRef(0);
+  const [local, setLocal] = useState(false);
+  const seen = useRef(new Set<string>());
+  const uid = useRef(ARCHIVE_LOG.length);
 
   const remember = useCallback((lines: LogLine[]) => {
-    if (!lines.length) return;
-    const seen = seenRef.current;
-    const appended: LogItem[] = [];
+    const fresh: LogItem[] = [];
     for (const line of lines) {
       const key = `${line.time}|${line.message}|${line.player ?? ''}|${line.action ?? ''}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      uidRef.current += 1;
-      appended.push({ ...line, uid: uidRef.current });
+      if (seen.current.has(key)) continue;
+      seen.current.add(key);
+      uid.current += 1;
+      fresh.push({ ...line, uid: uid.current });
     }
-    if (!appended.length) return;
-    setLog((current) => {
-      const merged = [...current, ...appended];
+    if (!fresh.length) return;
+    setLog(current => {
+      const merged = [...current, ...fresh];
       return merged.length > MAX_LINES ? merged.slice(-MAX_LINES) : merged;
     });
   }, []);
 
-  const connect = useCallback(() => {
-    sourceRef.current?.close();
-    const source = new EventSource('/api/sse');
-    sourceRef.current = source;
-    setConnection((state) => ({ phase: 'connecting', attempt: state.attempt + 1 }));
-    seenRef.current = new Set();
-    setLog([]);
+  const setLocalLog = useCallback((lines: LogLine[]) => {
+    setLog(withUid(lines, 0).slice(-MAX_LOCAL));
+    setLocal(true);
+  }, []);
 
-    source.onopen = () => setConnection((state) => ({ phase: 'live', attempt: state.attempt }));
+  const setLocalBans = useCallback(() => setLocal(true), []);
+
+  const reconnect = useCallback(() => {
+    setConnection(state => ({ phase: 'connecting', attempt: state.attempt + 1 }));
+  }, []);
+
+  useEffect(() => {
+    const source = new EventSource('/api/sse');
+    source.onopen = () => setConnection(state => ({ phase: 'live', attempt: state.attempt }));
     source.onmessage = (event: MessageEvent<string>) => {
       let payload: ServerSnapshot;
       try {
@@ -63,24 +82,20 @@ export function useServerStream(): StreamResult {
       }
       setSnapshot(payload);
       if (payload.log_lines?.length) remember(payload.log_lines);
-      setConnection((state) => (state.phase === 'live' ? state : { phase: 'live', attempt: state.attempt }));
+      setConnection(state => (state.phase === 'live' ? state : { phase: 'live', attempt: state.attempt }));
     };
-    source.onerror = () => setConnection((state) => ({ phase: 'error', attempt: state.attempt }));
+    source.onerror = () => setConnection(state => ({ phase: 'error', attempt: state.attempt }));
+    return () => source.close();
   }, [remember]);
 
-  useEffect(() => {
-    connect();
-    return () => sourceRef.current?.close();
-  }, [connect]);
-
-  return { snapshot, log, connection, reconnect: connect };
+  return { snapshot, log, local, connection, reconnect, setLocalLog, setLocalBans };
 }
 
 /** Detak sederhana untuk penghitung di antarmuka. */
 export function useTicker(intervalMs = 1000): number {
   const [ticks, setTicks] = useState(0);
   useEffect(() => {
-    const id = window.setInterval(() => setTicks((value) => value + 1), intervalMs);
+    const id = window.setInterval(() => setTicks(value => value + 1), intervalMs);
     return () => window.clearInterval(id);
   }, [intervalMs]);
   return ticks;

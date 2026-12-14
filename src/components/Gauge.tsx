@@ -1,73 +1,56 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { animate, motion, useReducedMotion } from 'framer-motion';
-import type { JSX } from 'react';
-import { clampPercent, count } from '../lib/format';
+import { clampPercent } from '../lib/format';
+import { Icon } from './Icons';
 import styles from './Resources.module.css';
 
 interface GaugeProps {
+  icon: 'chip' | 'ram' | 'disk';
   label: string;
   value: ReactNode;
   detail?: string;
   percent: number | null;
-  tone?: 'grass' | 'sky' | 'gold' | 'red';
+  tone?: 'sky' | 'gold';
 }
 
-/** Bilah gaya blok: deretan potongan 8 px dengan isian beranimasi. */
-export function Gauge({ label, value, detail, percent, tone = 'grass' }: GaugeProps): JSX.Element {
+export function Gauge({ icon, label, value, detail, percent, tone }: GaugeProps) {
   const reduce = useReducedMotion();
-  const width = clampPercent(percent);
-  const toneClass = tone === 'grass' ? '' : styles[tone];
-
   return (
     <div>
       <p className={styles.gaugeLabel}>
-        <span>{label}</span>
-        <b>{value}</b>
+        <span><Icon name={icon} />{label}</span>
+        <b>{value}{detail && <small> / {detail}</small>}</b>
       </p>
-      <div className={styles.rail} role="presentation">
+      {percent != null && <div className={styles.rail} aria-hidden="true">
         <motion.i
-          className={toneClass}
-          initial={false}
-          animate={{ width: `${width}%` }}
-          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 90, damping: 18 }}
+          className={tone && styles[tone]}
+          initial={reduce ? false : { scaleX: 0 }}
+          animate={{ scaleX: clampPercent(percent) / 100 }}
+          transition={{ duration: reduce ? 0 : .55, ease: [0.22, 0.9, 0.28, 1] }}
         />
-      </div>
-      {detail ? <p className={styles.gaugeNote}>{detail}</p> : null}
+      </div>}
     </div>
   );
 }
 
-interface CountUpProps {
-  value: number | null;
-  format?: (value: number | null) => string;
-  decimals?: number;
-}
-
-/** Angka naik pelan saat nilainya berubah, agar mata sempat mengikuti. */
-export function CountUp({ value, format, decimals = 0 }: CountUpProps): JSX.Element {
+export function CountUp({ value, format }: { value: number | null; format: (value: number | null) => string }) {
   const reduce = useReducedMotion();
   const [shown, setShown] = useState(value);
-  const previous = useRef<number | null>(value);
-
+  const previous = useRef(value);
   useEffect(() => {
-    if (value === previous.current) return;
     const from = previous.current;
     previous.current = value;
-    if (from === null || value === null || reduce) {
+    if (from === null || value === null || from === value || reduce) {
       setShown(value);
       return;
     }
     const controls = animate(from, value, {
-      duration: 0.6,
+      duration: .55,
       ease: [0.22, 0.9, 0.28, 1],
-      onUpdate: (latest) => setShown(latest),
-      onComplete: () => setShown(value),
+      onUpdate: setShown,
     });
     return () => controls.stop();
   }, [value, reduce]);
-
-  if (shown === null || shown === undefined || !Number.isFinite(shown)) return <>—</>;
-  if (format) return <>{format(shown)}</>;
-  return <>{count(shown, decimals)}</>;
+  return <>{format(shown)}</>;
 }

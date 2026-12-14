@@ -19,8 +19,10 @@ export function Resources({ snapshot }: ResourcesProps): JSX.Element {
   const limits = snapshot?.resources?.limits;
   const cpuPercent = snapshot?.stats?.cpu_pct ?? null;
 
-  const memoryMax = limits?.memory ? limits.memory * MIB : null;
-  const diskMax = limits?.disk ? limits.disk * MIB : null;
+  // Batas datang dari stats (panel Solare tidak mengirim objek limits).
+  const memoryMax = snapshot?.stats?.memory_limit_bytes ?? (limits?.memory ? limits.memory * MIB : null);
+  const diskMax = snapshot?.stats?.disk_limit_bytes ?? (limits?.disk ? limits.disk * MIB : null);
+  const cpuLimit = snapshot?.stats?.cpu_limit ?? limits?.cpu ?? null;
   const rx = usage?.network_rx_bytes ?? null;
   const tx = usage?.network_tx_bytes ?? null;
   const networkTotal = rx === null && tx === null ? null : (rx ?? 0) + (tx ?? 0);
@@ -44,21 +46,21 @@ export function Resources({ snapshot }: ResourcesProps): JSX.Element {
           <Gauge
             label="CPU"
             value={cpuPercent === null ? '—' : `${count(cpuPercent, 1)}%`}
-            detail={limits?.cpu ? `Batas ${limits.cpu}% CPU` : 'Batas CPU tidak dilaporkan'}
+            detail={cpuLimit ? `Batas ${cpuLimit}% CPU` : 'Persen dari satu inti CPU'}
             percent={cpuPercent}
             tone={tone}
           />
           <Gauge
             label="RAM"
             value={<CountUp value={usage?.memory_bytes ?? null} format={(v) => gib(v)} />}
-            detail={memoryMax ? `dari ${gib(memoryMax)}` : 'Batas memori tidak dilaporkan'}
+            detail={memoryMax ? `dari ${gib(memoryMax)}` : 'Batas memori tidak dilaporkan panel'}
             percent={ratio(usage?.memory_bytes ?? null, memoryMax)}
             tone="sky"
           />
           <Gauge
             label="Disk"
             value={<CountUp value={usage?.disk_bytes ?? null} format={(v) => gib(v)} />}
-            detail={diskMax ? `dari ${gib(diskMax)}` : 'Batas disk tidak dilaporkan'}
+            detail={diskMax ? `dari ${gib(diskMax)}` : 'Batas disk tidak dilaporkan panel'}
             percent={ratio(usage?.disk_bytes ?? null, diskMax)}
             tone="gold"
           />

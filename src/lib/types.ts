@@ -78,7 +78,13 @@ export interface ServerSnapshot {
   status: PublicStatus | null;
   status_at: number;
   resources: PanelResourcePayload | null;
-  stats: { cpu_pct?: number | null; uptime_ms?: number | null } | null;
+  stats: {
+    cpu_pct?: number | null;
+    uptime_ms?: number | null;
+    cpu_limit?: number | null;
+    memory_limit_bytes?: number | null;
+    disk_limit_bytes?: number | null;
+  } | null;
   bans: BanEntry[] | null;
   bans_total: number | null;
   properties: ServerProperties | null;

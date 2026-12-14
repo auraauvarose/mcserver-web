@@ -1,27 +1,33 @@
 /**
- * Lapor satu kunjungan ke /api/visit setelah halaman tenang.
+ * Lapor kunjungan ke /api/visit segera saat modul dievaluasi — tanpa jeda.
  *
- * Yang dikirim hanya path dan referer; IP, lokasi, dan perangkat dibaca server
- * dari header Cloudflare, jadi peramban tidak perlu (dan tidak bisa) memalsukan
- * IP. Server juga menahan duplikat per IP selama 6 jam.
+ * Dedup hanya per pemuatan (sessionStorage), supaya pindah halaman di tab yang
+ * sama tidak mengirim beruntun. Server tetap punya penjaga anti-spam sendiri.
  *
- * Kalau endpoint tidak ada (mis. `npm run dev` tanpa backend), kegagalan
- * diabaikan diam-diam — dasbor tetap berjalan normal.
+ * Yang dikirim cuma path dan referer; IP, lokasi, dan perangkat dibaca server
+ * dari header Cloudflare, jadi peramban tidak bisa memalsukan IP. Kegagalan
+ * diabaikan diam-diam — dasbor tetap jalan walau endpoint tidak ada.
  */
-const DELAY_MS = 450;
+const KEY = 'mabarmc-visit';
 
 export function reportVisit(): void {
   if (typeof window === 'undefined') return;
+
+  try {
+    if (sessionStorage.getItem(KEY)) return;
+    sessionStorage.setItem(KEY, '1');
+  } catch {
+    // Storage diblokir: tetap kirim, server yang menahan duplikat.
+  }
+
   const referrer = document.referrer && !document.referrer.startsWith(location.origin)
     ? document.referrer
     : '';
 
-  window.setTimeout(() => {
-    void fetch('/api/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: location.pathname + location.search, referrer }),
-      keepalive: true,
-    }).catch(() => undefined);
-  }, DELAY_MS);
+  void fetch('/api/visit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: location.pathname + location.search, referrer }),
+    keepalive: true,
+  }).catch(() => undefined);
 }

@@ -2,10 +2,18 @@ import { memo, useLayoutEffect, useRef } from 'react';
 
 const pixels: Record<string, string[]> = {
   A:['011110','110011','110011','111111','110011','110011','110011'],U:['110011','110011','110011','110011','110011','110011','011110'],R:['111110','110011','110011','111110','111100','110110','110011'],
-  M:['1100011','1110111','1111111','1101011','1100011','1100011','1100011'],i:['11','00','11','11','11','11','11'],n:['00000','00000','11110','11011','11011','11011','11011'],e:['00000','00000','01110','11011','11111','11000','01111'],c:['00000','00000','01111','11000','11000','11000','01111'],r:['00000','00000','11011','11111','11000','11000','11000'],a:['00000','00000','01110','00011','01111','11011','01111'],f:['00111','01100','11111','01100','01100','01100','01100'],t:['01100','01100','11111','01100','01100','01100','00111'],u:['00000','00000','11011','11011','11011','11011','01111']
+  M:['1100011','1110111','1111111','1101011','1100011','1100011','1100011'],i:['11','00','11','11','11','11','11'],n:['00000','00000','11110','11011','11011','11011','11011'],e:['00000','00000','01110','11011','11111','11000','01111'],c:['00000','00000','01111','11000','11000','11000','01111'],r:['00000','00000','11011','11111','11000','11000','11000'],a:['00000','00000','01110','00011','01111','11011','01111'],f:['00111','01100','11111','01100','01100','01100','01100'],t:['01100','01100','11111','01100','01100','01100','00111'],u:['00000','00000','11011','11011','11011','11011','01111'],
+  b:['11000','11000','11110','11011','11011','11011','11110'],C:['011110','110011','110000','110000','110000','110011','011110']
 };
 
-export const PixelText = memo(function PixelText({ text }: { text: 'AURA' | 'Minecraft Aura' }) {
+/** Lebar kanvas mengikuti glyph supaya teks apa pun tetap rapat. */
+function width(text: string): number {
+  let total = 0;
+  for (const letter of text) total += letter === ' ' ? 4 : (pixels[letter]?.[0].length ?? 0) + 1;
+  return Math.max(total - 1, 1);
+}
+
+export const PixelText = memo(function PixelText({ text }: { text: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext('2d');
@@ -19,6 +27,7 @@ export const PixelText = memo(function PixelText({ text }: { text: 'AURA' | 'Min
         continue;
       }
       const glyph = pixels[letter];
+      if (!glyph) continue;
       for (const offset of [1, 0]) {
         ctx.fillStyle = offset ? (green ? '#458340' : '#8796ad') : (green ? '#adf683' : '#f8fbff');
         glyph.forEach((row, y) => {
@@ -30,7 +39,7 @@ export const PixelText = memo(function PixelText({ text }: { text: 'AURA' | 'Min
       x += glyph[0].length + 1;
     }
   }, [text]);
-  return <canvas ref={canvas} width={text === 'AURA' ? 27 : 81} height={8} aria-hidden="true" />;
+  return <canvas ref={canvas} width={width(text)} height={8} aria-hidden="true" />;
 });
 
 export const Sprite = memo(function Sprite() {

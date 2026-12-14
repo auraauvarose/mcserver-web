@@ -44,8 +44,8 @@ export function Banner({ status, address, loading }: BannerProps) {
     <section className={styles.banner} aria-label="Koneksi server">
       <PixelScene />
       <h1>
-        <span className={shared.visuallyHidden}>Minecraft Aura</span>
-        <PixelText text="Minecraft Aura" />
+        <span className={shared.visuallyHidden}>MabarMC</span>
+        <PixelText text="MabarMC" />
       </h1>
       <div className={styles.meta}>
         <span className={styles.status} data-online={online} role="status">

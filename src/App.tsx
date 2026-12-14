@@ -54,7 +54,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = `Minecraft Aura | ${TITLES[view]}`;
+    document.title = `MabarMC | ${TITLES[view]}`;
   }, [view]);
 
   useEffect(() => {
@@ -105,9 +105,9 @@ export default function App() {
 
       <div className={styles.wrap}>
         <header className={styles.top}>
-          <a href="#ringkasan" className={styles.brand} aria-label="Minecraft Aura — ringkasan">
+          <a href="#ringkasan" className={styles.brand} aria-label="MabarMC — ringkasan">
             <Icon name="block" className={styles.brandBlock} />
-            <strong>Aura</strong>
+            <strong>MabarMC</strong>
             <span>DASBOR SERVER</span>
           </a>
           <nav className={styles.menu} aria-label="Menu utama">

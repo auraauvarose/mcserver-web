@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Dasbor realtime server Minecraft Aura, dibuat dengan React + TypeScript + Vite.",
+  "description": "Dasbor realtime server Minecraft MabarMC, dibuat dengan React + TypeScript + Vite.",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",

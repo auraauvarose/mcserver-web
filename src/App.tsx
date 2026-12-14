@@ -11,6 +11,7 @@ import { Icon, Sprite } from './components/Icons';
 import { useServerStream } from './hooks/useServerStream';
 import { usePublicStatus } from './hooks/usePublicStatus';
 import { parseBans, parseLog } from './lib/local';
+import { reportVisit } from './lib/visits';
 import type { BanEntry } from './lib/types';
 import shared from './styles/shared.module.css';
 import styles from './App.module.css';
@@ -56,6 +57,11 @@ export default function App() {
   useEffect(() => {
     document.title = `MabarMC | ${TITLES[view]}`;
   }, [view]);
+
+  // Satu laporan per pemuatan halaman; server menahan duplikat per IP 6 jam.
+  useEffect(() => {
+    reportVisit();
+  }, []);
 
   useEffect(() => {
     if (!toast) return;

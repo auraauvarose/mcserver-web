@@ -1,6 +1,8 @@
 node_modules/
-dist/
 *.local
 .DS_Store
 .vite/
 build-once.sh
+
+# dist/ sengaja ikut di-commit: VPS menarik hasil build lewat arsip GitHub
+# (aura-web-deploy.service). Jangan abaikan dist/ lagi.

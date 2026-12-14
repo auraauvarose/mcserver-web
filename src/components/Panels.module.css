@@ -1,0 +1,107 @@
+.section {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--pane);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.title svg {
+  width: 20px;
+  height: 20px;
+  color: var(--grass);
+}
+
+.body {
+  padding: 14px 18px 18px;
+}
+
+.list {
+  display: grid;
+  gap: 0;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.item {
+  display: grid;
+  gap: 3px;
+  padding: 11px 2px;
+  border-top: 1px solid #26302b;
+}
+
+.item:first-child {
+  border-top: 0;
+}
+
+.rowTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.name {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.until {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.reason {
+  font-size: 13px;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.config {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 16px;
+  font-size: 14px;
+}
+
+.config dt {
+  color: var(--muted);
+}
+
+.config dd {
+  text-align: right;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .section {
+    padding: 15px 13px 17px;
+  }
+}

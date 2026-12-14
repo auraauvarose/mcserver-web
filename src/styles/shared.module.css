@@ -1,0 +1,81 @@
+/** Kelas utilitas yang dipakai lintas komponen. */
+
+.shell {
+  width: min(1120px, 92%);
+  margin-inline: auto;
+}
+
+.pane {
+  background: var(--pane);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.paneHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.paneTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.paneTitle svg {
+  width: 20px;
+  height: 20px;
+  color: var(--grass);
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: #26302b;
+  color: #c2d1c4;
+  white-space: nowrap;
+}
+
+.tagLive {
+  background: rgba(124, 195, 90, 0.16);
+  color: var(--grass-bright);
+}
+
+.tagWait {
+  background: rgba(232, 192, 90, 0.16);
+  color: var(--gold);
+}
+
+.tagOff {
+  background: rgba(226, 112, 95, 0.16);
+  color: var(--red);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

@@ -63,7 +63,7 @@ export default function App(): JSX.Element {
               pemain <b>{playerCount === null ? '—' : playerCount}</b>
             </span>
             <span className={styles.pill}>
-              baris <b>{log.length}</b>
+              baris <b>{snapshot?.log_lines?.length ?? log.length}</b>
             </span>
           </div>
         </div>

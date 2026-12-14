@@ -55,7 +55,14 @@ dan pemakaian menunggu sampai kunci tersedia.
 ## Penerapan
 
 1. `npm run build`
-2. Unggah `dist/` ke `/opt/aura-web/dist/` pada VPS2 (arsip rilis GitHub).
+2. Unggah `dist/` ke `/opt/aura-web/dist/` pada VPS2. Folder `dist/` sengaja ikut
+   di-commit (meski ada di `.gitignore`) supaya VPS bisa mengambil hasil build
+   lewat HTTPS tanpa memasang Node, misalnya:
+
+   ```bash
+   curl -fsSL https://github.com/auraauvarose/mcserver-web/archive/refs/tags/v1.0.0.tar.gz \
+     | tar -xz --strip-components=1 -C /tmp/mcserver-web 'mcserver-web-1.0.0/dist'
+   ```
 3. Letakkan `app.py` di `/opt/aura-web/app.py`, lalu `systemctl restart aura-web`.
 4. Ingress Cloudflare Tunnel pada VPS2:
 

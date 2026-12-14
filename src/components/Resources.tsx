@@ -2,13 +2,15 @@ import type { JSX } from 'react';
 import { IconCpu } from './Icons';
 import { CountUp, Gauge } from './Gauge';
 import type { ServerSnapshot } from '../lib/types';
-import { gib, ratio } from '../lib/format';
+import { count, gib, ratio } from '../lib/format';
 import shared from '../styles/shared.module.css';
 import styles from './Resources.module.css';
 
 interface ResourcesProps {
   snapshot: ServerSnapshot | null;
 }
+
+const MIB = 1024 * 1024;
 
 /** Pemakaian CPU, RAM, disk, dan jaringan dari panel. */
 export function Resources({ snapshot }: ResourcesProps): JSX.Element {
@@ -17,12 +19,11 @@ export function Resources({ snapshot }: ResourcesProps): JSX.Element {
   const limits = snapshot?.resources?.limits;
   const cpuPercent = snapshot?.stats?.cpu_pct ?? null;
 
-  const memoryMax = limits?.memory ? limits.memory * 1024 * 1024 : null;
-  const diskMax = limits?.disk ? limits.disk * 1024 * 1024 : null;
-  const networkTotal =
-    usage?.network_rx_bytes !== undefined && usage?.network_tx_bytes !== undefined
-      ? usage.network_rx_bytes + usage.network_tx_bytes
-      : null;
+  const memoryMax = limits?.memory ? limits.memory * MIB : null;
+  const diskMax = limits?.disk ? limits.disk * MIB : null;
+  const rx = usage?.network_rx_bytes ?? null;
+  const tx = usage?.network_tx_bytes ?? null;
+  const networkTotal = rx === null && tx === null ? null : (rx ?? 0) + (tx ?? 0);
 
   const tone = cpuPercent === null ? 'grass' : cpuPercent >= 85 ? 'red' : cpuPercent >= 60 ? 'gold' : 'grass';
 
@@ -42,21 +43,21 @@ export function Resources({ snapshot }: ResourcesProps): JSX.Element {
         <div className={styles.grid}>
           <Gauge
             label="CPU"
-            value={cpuPercent === null ? '—' : `${cpuPercent.toFixed(1)}%`}
+            value={cpuPercent === null ? '—' : `${count(cpuPercent, 1)}%`}
             detail={limits?.cpu ? `Batas ${limits.cpu}% CPU` : 'Batas CPU tidak dilaporkan'}
             percent={cpuPercent}
-            tone={tone === 'grass' ? 'grass' : tone}
+            tone={tone}
           />
           <Gauge
             label="RAM"
-            value={usage?.memory_bytes === undefined ? '—' : <CountUp value={usage.memory_bytes} format={(v) => gib(v)} />}
+            value={<CountUp value={usage?.memory_bytes ?? null} format={(v) => gib(v)} />}
             detail={memoryMax ? `dari ${gib(memoryMax)}` : 'Batas memori tidak dilaporkan'}
             percent={ratio(usage?.memory_bytes ?? null, memoryMax)}
             tone="sky"
           />
           <Gauge
             label="Disk"
-            value={usage?.disk_bytes === undefined ? '—' : <CountUp value={usage.disk_bytes} format={(v) => gib(v)} />}
+            value={<CountUp value={usage?.disk_bytes ?? null} format={(v) => gib(v)} />}
             detail={diskMax ? `dari ${gib(diskMax)}` : 'Batas disk tidak dilaporkan'}
             percent={ratio(usage?.disk_bytes ?? null, diskMax)}
             tone="gold"
@@ -64,23 +65,19 @@ export function Resources({ snapshot }: ResourcesProps): JSX.Element {
           <Gauge
             label="Jaringan"
             value={
-              networkTotal === null ? (
-                '—'
-              ) : networkTotal < 1024 * 1024 ? (
-                `${(networkTotal / 1024).toFixed(0)} KiB`
-              ) : (
-                `${(networkTotal / 1024 / 1024).toFixed(1)} MiB`
-              )
+              networkTotal === null
+                ? '—'
+                : networkTotal < MIB
+                  ? `${count(networkTotal / 1024, 0)} KiB`
+                  : `${count(networkTotal / MIB, 1)} MiB`
             }
             detail={
-              usage?.network_rx_bytes === undefined
+              networkTotal === null
                 ? 'Menunggu data panel'
-                : `Turun ${(usage.network_rx_bytes / 1024 / 1024).toFixed(1)} · naik ${(
-                    (usage.network_tx_bytes ?? 0) / 1024 / 1024
-                  ).toFixed(1)} MiB`
+                : `Turun ${count((rx ?? 0) / MIB, 1)} · naik ${count((tx ?? 0) / MIB, 1)} MiB`
             }
-            percent={null}
-            tone="grass"
+            percent={networkTotal ? ((rx ?? 0) / networkTotal) * 100 : null}
+            tone="sky"
           />
         </div>
       ) : (

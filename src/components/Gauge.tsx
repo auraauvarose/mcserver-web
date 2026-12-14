@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { animate, motion, useReducedMotion } from 'framer-motion';
 import type { JSX } from 'react';
-import { clampPercent, count, ratio } from '../lib/format';
+import { clampPercent, count } from '../lib/format';
+import styles from './Resources.module.css';
 
 interface GaugeProps {
   label: string;
@@ -12,19 +13,19 @@ interface GaugeProps {
   tone?: 'grass' | 'sky' | 'gold' | 'red';
 }
 
-/** Bilah gaya blok: diisi dengan potongan 8% supaya terbaca sebagai deretan balok. */
+/** Bilah gaya blok: deretan potongan 8 px dengan isian beranimasi. */
 export function Gauge({ label, value, detail, percent, tone = 'grass' }: GaugeProps): JSX.Element {
   const reduce = useReducedMotion();
   const width = clampPercent(percent);
-  const toneClass = tone === 'grass' ? '' : tone;
+  const toneClass = tone === 'grass' ? '' : styles[tone];
 
   return (
-    <div className="gauge">
-      <p className="gaugeLabel">
+    <div>
+      <p className={styles.gaugeLabel}>
         <span>{label}</span>
         <b>{value}</b>
       </p>
-      <div className="rail" role="presentation">
+      <div className={styles.rail} role="presentation">
         <motion.i
           className={toneClass}
           initial={false}
@@ -32,7 +33,7 @@ export function Gauge({ label, value, detail, percent, tone = 'grass' }: GaugePr
           transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 90, damping: 18 }}
         />
       </div>
-      {detail ? <p className="gaugeNote">{detail}</p> : null}
+      {detail ? <p className={styles.gaugeNote}>{detail}</p> : null}
     </div>
   );
 }
@@ -70,5 +71,3 @@ export function CountUp({ value, format, decimals = 0 }: CountUpProps): JSX.Elem
   if (format) return <>{format(shown)}</>;
   return <>{count(shown, decimals)}</>;
 }
-
-export { ratio };

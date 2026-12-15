@@ -12,33 +12,59 @@ import { useServerStream } from './hooks/useServerStream';
 import { usePublicStatus } from './hooks/usePublicStatus';
 import { parseBans, parseLog } from './lib/local';
 import { reportVisit } from './lib/visits';
+import { t } from './lib/i18n';
+import type { TranslationKey } from './lib/i18n';
+import { setLang, useLang } from './lib/useT';
+import type { Lang } from './lib/i18n';
 import type { BanEntry } from './lib/types';
 import shared from './styles/shared.module.css';
 import styles from './App.module.css';
 
 type View = 'ringkasan' | 'pemain' | 'ban' | 'log' | 'musik';
 
-const MENU: Array<{ id: View; label: string; icon: 'grid' | 'users' | 'ban' | 'terminal' | 'music' }> = [
-  { id: 'ringkasan', label: 'Ringkasan', icon: 'grid' },
-  { id: 'pemain', label: 'Pemain', icon: 'users' },
-  { id: 'ban', label: 'Daftar ban', icon: 'ban' },
-  { id: 'log', label: 'Log server', icon: 'terminal' },
-  { id: 'musik', label: 'Musik', icon: 'music' },
+const MENU: Array<{ id: View; label: TranslationKey; icon: 'grid' | 'users' | 'ban' | 'terminal' | 'music' }> = [
+  { id: 'ringkasan', label: 'menuSummary', icon: 'grid' },
+  { id: 'pemain', label: 'menuPlayers', icon: 'users' },
+  { id: 'ban', label: 'menuBans', icon: 'ban' },
+  { id: 'log', label: 'menuLog', icon: 'terminal' },
+  { id: 'musik', label: 'menuMusic', icon: 'music' },
 ];
 
-const TITLES: Record<View, string> = {
-  ringkasan: 'Ringkasan', pemain: 'Pemain', ban: 'Daftar ban', log: 'Log server', musik: 'Musik Minecraft',
+const TITLES: Record<View, TranslationKey> = {
+  ringkasan: 'titleSummary', pemain: 'titlePlayers', ban: 'titleBans', log: 'titleLog', musik: 'titleMusic',
 };
+
+const LANGS: Array<{ id: Lang; label: TranslationKey }> = [
+  { id: 'id', label: 'langId' },
+  { id: 'en', label: 'langEn' },
+];
 
 const isView = (hash: string): hash is View => MENU.some(item => item.id === hash);
 
+/** Dua tombol bahasa; aria-pressed menandai bahasa aktif. */
+function LangSwitch() {
+  const lang = useLang();
+  return (
+    <div className={styles.lang} role="group" aria-label={t('langLabel')}>
+      {LANGS.map(item => (
+        <button key={item.id} type="button" aria-pressed={lang === item.id}
+          aria-label={t(item.label)} title={t(item.label)} onClick={() => setLang(item.id)}>
+          {item.id.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function App() {
+  const lang = useLang();
   const { snapshot, log, local, setLocalLog, setLocalBans } = useServerStream();
   const { status, checked, loading, refresh } = usePublicStatus();
   const [view, setView] = useState<View>('ringkasan');
   const [bans, setBans] = useState<BanEntry[] | null>(null);
   const [banLocal, setBanLocal] = useState(false);
-  const [logSource, setLogSource] = useState('Arsip Solare');
+  const [logSource, setLogSource] = useState<'archive' | 'local'>('archive');
+  const source = t(logSource === 'local' ? 'logSourceLocal' : 'logSourceArchive');
   const [toast, setToast] = useState('');
   const logFile = useRef<HTMLInputElement>(null);
   const banFile = useRef<HTMLInputElement>(null);
@@ -55,8 +81,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = `MabarMC | ${TITLES[view]}`;
-  }, [view]);
+    document.title = `MabarMC | ${t(TITLES[view])}`;
+  }, [view, lang]);
 
   // Satu laporan per pemuatan halaman; server menahan duplikat per IP 6 jam.
   useEffect(() => {
@@ -72,8 +98,8 @@ export default function App() {
   const remoteBans = snapshot?.bans ?? null;
   const shownBans = banLocal ? bans : bans ?? remoteBans;
   const panelState = snapshot
-    ? snapshot.key_ok ? (snapshot.panel_live ? 'Solare · langsung' : 'Solare · tertunda') : snapshot.panel_error ? 'Panel menolak kunci' : 'Panel belum diatur'
-    : 'Menghubungkan';
+    ? snapshot.key_ok ? (snapshot.panel_live ? t('panelLive') : t('panelDelayed')) : snapshot.panel_error ? t('panelReject') : t('panelNoKey')
+    : t('connecting');
 
   const readFile = useCallback(async (event: ChangeEvent<HTMLInputElement>, kind: 'log' | 'ban') => {
     const input = event.currentTarget;
@@ -82,47 +108,50 @@ export default function App() {
     if (!file) return;
     try {
       if (kind === 'log') {
-        if (!/\.(log|txt)$/i.test(file.name)) throw new Error('Pilih file .log atau .txt dari folder logs.');
+        if (!/\.(log|txt)$/i.test(file.name)) throw new Error(t('errLogType'));
         const start = Math.max(0, file.size - 2 * 1024 * 1024);
         const text = await file.slice(start).text();
         const lines = parseLog(text, start);
         setLocalLog(lines);
-        setLogSource('Log lokal');
+        setLogSource('local');
         window.location.hash = 'log';
-        setToast(`${lines.length} baris log dimuat.`);
+        setToast(t('logLoaded', { n: lines.length }));
       } else {
-        if (!/\.json$/i.test(file.name) || file.size > 1024 * 1024) throw new Error('Pilih banned-players.json maksimal 1 MiB.');
+        if (!/\.json$/i.test(file.name) || file.size > 1024 * 1024) throw new Error(t('errBanType'));
         const entries = parseBans(await file.text());
         setBans(entries);
         setBanLocal(true);
         setLocalBans(entries);
         window.location.hash = 'ban';
-        setToast(`Daftar diperbarui. ${entries.length} pemain dengan ban aktif.`);
+        setToast(t('bansUpdated', { n: entries.length }));
       }
     } catch (error) {
-      setToast(error instanceof Error ? error.message : 'File gagal dibaca. Pilih ulang file.');
+      setToast(error instanceof Error ? error.message : t('errRead'));
     }
   }, [setLocalBans, setLocalLog]);
 
   return (
     <>
       <Sprite />
-      <a className={styles.skip} href="#isi">Lewati ke isi</a>
+      <a className={styles.skip} href="#isi">{t('skipToContent')}</a>
 
       <div className={styles.wrap}>
         <header className={styles.top}>
-          <a href="#ringkasan" className={styles.brand} aria-label="MabarMC — ringkasan">
+          <a href="#ringkasan" className={styles.brand} aria-label={t('brandLabel')}>
             <Icon name="block" className={styles.brandBlock} />
             <strong>MabarMC</strong>
-            <span>DASBOR SERVER</span>
+            <span>{t('brandSub')}</span>
           </a>
-          <nav className={styles.menu} aria-label="Menu utama">
-            {MENU.map(item => (
-              <a key={item.id} href={`#${item.id}`} aria-current={view === item.id ? 'page' : undefined}>
-                <Icon name={item.icon} /><span>{item.label}</span>
-              </a>
-            ))}
-          </nav>
+          <div className={styles.actions}>
+            <nav className={styles.menu} aria-label={t('mainMenu')}>
+              {MENU.map(item => (
+                <a key={item.id} href={`#${item.id}`} aria-current={view === item.id ? 'page' : undefined}>
+                  <Icon name={item.icon} /><span>{t(item.label)}</span>
+                </a>
+              ))}
+            </nav>
+            <LangSwitch />
+          </div>
         </header>
 
         <main className={styles.page} id="isi">
@@ -132,15 +161,15 @@ export default function App() {
 
           <div className={styles.layout}>
             <aside className={styles.side}>
-              <nav className={styles.sidebar} aria-label="Halaman">
+              <nav className={styles.sidebar} aria-label={t('pages')}>
                 {MENU.map(item => (
                   <a key={item.id} href={`#${item.id}`} aria-current={view === item.id ? 'page' : undefined}>
-                    <Icon name={item.icon} /><span>{item.label}</span>
+                    <Icon name={item.icon} /><span>{t(item.label)}</span>
                   </a>
                 ))}
               </nav>
-              <p className={styles.panelState}>Panel: {panelState}</p>
-              {local && <p className={styles.panelState}>Sebagian data berasal dari file lokal.</p>}
+              <p className={styles.panelState}>{t('panelState', { state: panelState })}</p>
+              {local && <p className={styles.panelState}>{t('localNotice')}</p>}
             </aside>
 
             <div className={styles.views}>
@@ -150,22 +179,22 @@ export default function App() {
                 transition={{ duration: reduce ? 0 : 0.22, ease: [0.22, 0.9, 0.28, 1] }}>
                 {view === 'ringkasan' && (
                   <>
-                    <Players status={status ?? snapshot?.status ?? null} loading={loading} lines={log} source={logSource} />
-                    <ConsoleRoom lines={log.slice(-7)} source={logSource} full={false} notice="" />
+                    <Players status={status ?? snapshot?.status ?? null} loading={loading} lines={log} source={source} />
+                    <ConsoleRoom lines={log.slice(-7)} source={source} full={false} notice="" />
                   </>
                 )}
-                {view === 'pemain' && <Players status={status ?? snapshot?.status ?? null} loading={loading} lines={log} source={logSource} />}
+                {view === 'pemain' && <Players status={status ?? snapshot?.status ?? null} loading={loading} lines={log} source={source} />}
                 {view === 'ban' && <BanList bans={shownBans} local={banLocal} loading={loading} onImport={() => banFile.current?.click()} />}
-                {view === 'log' && <ConsoleRoom lines={log} source={logSource} full notice="" />}
+                {view === 'log' && <ConsoleRoom lines={log} source={source} full notice="" />}
                 {view === 'musik' && <Music />}
               </motion.div>
 
               {view !== 'musik' && (
                 <div className={styles.imports}>
-                  <input ref={logFile} type="file" accept=".log,.txt" className={shared.visuallyHidden} aria-label="Impor log server" onChange={event => void readFile(event, 'log')} />
-                  <input ref={banFile} type="file" accept=".json" className={shared.visuallyHidden} aria-label="Impor banned-players.json" onChange={event => void readFile(event, 'ban')} />
-                  <button type="button" onClick={() => logFile.current?.click()}><Icon name="upload" />Impor log</button>
-                  <button type="button" onClick={() => banFile.current?.click()}><Icon name="upload" />Impor ban</button>
+                  <input ref={logFile} type="file" accept=".log,.txt" className={shared.visuallyHidden} aria-label={t('importLogAria')} onChange={event => void readFile(event, 'log')} />
+                  <input ref={banFile} type="file" accept=".json" className={shared.visuallyHidden} aria-label={t('importBansAria')} onChange={event => void readFile(event, 'ban')} />
+                  <button type="button" onClick={() => logFile.current?.click()}><Icon name="upload" />{t('importLog')}</button>
+                  <button type="button" onClick={() => banFile.current?.click()}><Icon name="upload" />{t('importBans')}</button>
                 </div>
               )}
             </div>
@@ -174,7 +203,7 @@ export default function App() {
           <Resources snapshot={snapshot} archived={!snapshot?.resources} live={Boolean(snapshot?.key_ok)} />
 
           <footer className={styles.footer}>
-            <span>Status publik mcsrvstat (cache 5 menit) · panel dibaca tiap beberapa detik · halaman ini publik</span>
+            <span>{t('footerNote')}</span>
             <a href="https://www.minecraft.net" target="_blank" rel="noreferrer noopener">Minecraft.net</a>
           </footer>
         </main>

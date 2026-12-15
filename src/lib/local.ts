@@ -1,4 +1,5 @@
 import type { BanEntry, LogKind, LogLine } from './types';
+import { t } from './i18n.ts';
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m|§[0-9a-fklmnorx]`, 'gi');
 const LINE = /^\[?(\d{2}:\d{2}:\d{2})(?:\] \[[^\]]*\/| )(INFO|WARN|ERROR|FATAL|DEBUG|TRACE)\](?: \[[^\]]+\])?:?\s*(.*)$/;
@@ -44,11 +45,11 @@ export function parseLog(raw: string, offset = 0): LogLine[] {
       action,
     } satisfies LogLine;
   });
-  if (!recognised) throw new Error('Format log tidak dikenali. Pilih logs/latest.log dari Paper.');
+  if (!recognised) throw new Error(t('errLogFormat'));
   return lines.reverse();
 }
 
-const BAN_FORMAT = 'Format ban tidak valid. Pilih banned-players.json dari Paper.';
+const banFormat = () => new Error(t('errBanFormat'));
 
 /** Ban permanen di Paper memakai expires "forever"; nilai lain berupa tanggal lokal. */
 export function parseBans(raw: string): BanEntry[] {
@@ -56,21 +57,21 @@ export function parseBans(raw: string): BanEntry[] {
   try {
     items = JSON.parse(raw);
   } catch {
-    throw new Error('JSON tidak valid. Unduh ulang banned-players.json.');
+    throw new Error(t('errBanJson'));
   }
-  if (!Array.isArray(items)) throw new Error(BAN_FORMAT);
+  if (!Array.isArray(items)) throw banFormat();
   const now = Date.now();
   const active = new Map<string, BanEntry & { until: number }>();
   for (const item of items) {
     const ban = item as { name?: unknown; reason?: unknown; expires?: unknown; uuid?: unknown };
     if (typeof ban?.name !== 'string' || !ban.name.trim() || typeof ban.expires !== 'string') {
-      throw new Error(BAN_FORMAT);
+      throw banFormat();
     }
     const expires = ban.expires.trim();
     const permanent = expires === 'forever' || expires === '';
     const iso = expires.replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d)(\d\d)$/, '$1T$2$3:$4');
     const until = permanent ? Infinity : Date.parse(iso);
-    if (Number.isNaN(until)) throw new Error(BAN_FORMAT);
+    if (Number.isNaN(until)) throw banFormat();
     if (until <= now) continue;
     const key = typeof ban.uuid === 'string' && ban.uuid ? ban.uuid.toLowerCase() : ban.name.toLowerCase();
     const previous = active.get(key);

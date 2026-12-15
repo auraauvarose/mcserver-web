@@ -1,11 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { Icon } from './Icons';
 import type { LogKind } from '../lib/types';
+import type { TranslationKey } from '../lib/i18n';
+import { useT } from '../lib/useT';
 import type { LogItem } from '../hooks/useServerStream';
 import shared from '../styles/shared.module.css';
 import styles from './ConsoleRoom.module.css';
 
 const KINDS: Array<LogKind | ''> = ['', 'Masuk', 'Keluar', 'Info', 'Warn', 'Error', 'Lainnya'];
+
+const KIND_LABEL: Record<LogKind | '', TranslationKey> = {
+  '': 'kindAll', Masuk: 'kindMasuk', Keluar: 'kindKeluar', Info: 'kindInfo',
+  Warn: 'kindWarn', Error: 'kindError', Lainnya: 'kindOther',
+};
 
 interface ConsoleRoomProps {
   lines: LogItem[];
@@ -15,6 +22,7 @@ interface ConsoleRoomProps {
 }
 
 export function ConsoleRoom({ lines, source, full, notice }: ConsoleRoomProps) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<LogKind | ''>('');
   const [limit, setLimit] = useState(100);
@@ -40,22 +48,22 @@ export function ConsoleRoom({ lines, source, full, notice }: ConsoleRoomProps) {
     <section className={shared.pane} aria-labelledby="console-title">
       <div className={shared.paneHead}>
         <h2 id="console-title" className={shared.paneTitle}>
-          <Icon name="terminal" />Log server <span className={shared.tag}>{source}</span>
+          <Icon name="terminal" />{t('logTitle')} <span className={shared.tag}>{source}</span>
         </h2>
-        {!full && <a className={shared.link} href="#log-server">Lihat semua <Icon name="next" /></a>}
+        {!full && <a className={shared.link} href="#log">{t('viewAll')} <Icon name="next" /></a>}
         {full && scrolled && (
-          <button type="button" className={shared.link} onClick={() => list.current?.scrollTo(0, 0)}>Ke baris terbaru</button>
+          <button type="button" className={shared.link} onClick={() => list.current?.scrollTo(0, 0)}>{t('toLatest')}</button>
         )}
       </div>
       {full && (
         <div className={styles.controls}>
-          <label>Cari log
-            <input type="search" value={query} maxLength={100} autoComplete="off" placeholder="Nama pemain atau pesan"
+          <label>{t('searchLog')}
+            <input type="search" value={query} maxLength={100} autoComplete="off" placeholder={t('searchPlaceholder')}
               onChange={event => { setQuery(event.target.value); resetPage(); }} />
           </label>
-          <label>Jenis
+          <label>{t('kindLabel')}
             <select value={kind} onChange={event => { setKind(event.target.value as LogKind | ''); resetPage(); }}>
-              {KINDS.map(option => <option key={option} value={option}>{option || 'Semua'}</option>)}
+              {KINDS.map(option => <option key={option} value={option}>{t(KIND_LABEL[option])}</option>)}
             </select>
           </label>
         </div>
@@ -63,24 +71,24 @@ export function ConsoleRoom({ lines, source, full, notice }: ConsoleRoomProps) {
       {notice && <p className={shared.empty}>{notice}</p>}
       {rows.length > 0 ? (
         <ul className={styles.log} data-full={full} ref={list} tabIndex={full ? 0 : undefined}
-          aria-label="Pesan server, terbaru di atas" onScroll={event => setScrolled(event.currentTarget.scrollTop > 24)}>
+          aria-label={t('logListAria')} onScroll={event => setScrolled(event.currentTarget.scrollTop > 24)}>
           {rows.map(line => (
             <li key={line.uid}>
               <time>{line.time || '--:--:--'}</time>
-              <b data-kind={line.action ?? line.kind}>{line.action ?? line.kind}</b>
+              <b data-kind={line.action ?? line.kind}>{t(KIND_LABEL[line.action ?? line.kind])}</b>
               <span>{line.player && line.action ? (
-                <><strong>{line.player}</strong>{line.action === 'Masuk' ? ' bergabung ke server.' : ' keluar dari server.'}</>
+                <><strong>{line.player}</strong> {t(line.action === 'Masuk' ? 'joinedServer' : 'leftServer')}</>
               ) : line.message}</span>
             </li>
           ))}
         </ul>
       ) : lines.length || !notice ? (
-        <p className={shared.empty}>{lines.length ? 'Tidak ada log yang cocok. Ubah kata kunci atau jenis.' : 'Server belum menulis pesan.'}</p>
+        <p className={shared.empty}>{lines.length ? t('noMatch') : t('noMessages')}</p>
       ) : null}
       {full && rows.length < filtered.length && (
-        <button type="button" className={styles.more} onClick={() => setLimit(limit + 100)}>Tampilkan lagi</button>
+        <button type="button" className={styles.more} onClick={() => setLimit(limit + 100)}>{t('showMore')}</button>
       )}
-      {lines.length > 0 && <p className={styles.footer} role="status">{rows.length} dari {filtered.length} baris · Terbaru di atas · {source}</p>}
+      {lines.length > 0 && <p className={styles.footer} role="status">{t('logFooter', { shown: rows.length, total: filtered.length, source })}</p>}
     </section>
   );
 }

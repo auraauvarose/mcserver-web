@@ -19,10 +19,10 @@ export interface StreamResult {
 }
 
 export const ARCHIVE_LOG: LogLine[] = [
-  { time: '15:34:04', level: 'WARN', kind: 'Warn', message: 'Server berjalan dalam mode offline/insecure.' },
-  { time: '15:34:05', level: 'INFO', kind: 'Info', message: 'Dunia "world" siap (1,398 detik).' },
-  { time: '15:34:06', level: 'INFO', kind: 'Info', message: 'Server siap (31,898 detik).' },
-  { time: '15:34:13', level: 'INFO', kind: 'Info', message: 'Server menjalankan Paper 26.3-277-ver.' },
+  { time: '15:34:04', level: 'WARN', kind: 'Warn', message: 'Server running in offline/insecure mode.' },
+  { time: '15:34:05', level: 'INFO', kind: 'Info', message: 'Preparing level "world" (1398ms)' },
+  { time: '15:34:06', level: 'INFO', kind: 'Info', message: 'Done (31.898s)! For help, type "help"' },
+  { time: '15:34:13', level: 'INFO', kind: 'Info', message: 'This server is running Paper version 26.3-277-ver' },
   { time: '16:16:43', level: 'INFO', kind: 'Masuk', message: 'DahIcee joined the game', player: 'DahIcee', action: 'Masuk' },
   { time: '16:17:12', level: 'INFO', kind: 'Keluar', message: 'DahIcee left the game', player: 'DahIcee', action: 'Keluar' },
 ];

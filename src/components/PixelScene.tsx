@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { Icon } from './Icons';
+import { useT } from '../lib/useT';
 import styles from './PixelScene.module.css';
 
 function landscape(ctx: CanvasRenderingContext2D) {
@@ -118,6 +119,7 @@ function atmosphere(ctx: CanvasRenderingContext2D, t: number) {
 }
 
 export const PixelScene = memo(function PixelScene() {
+  const t = useT();
   const world = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
@@ -148,7 +150,7 @@ export const PixelScene = memo(function PixelScene() {
     return () => cancelAnimationFrame(frame);
   }, [inView, paused, reduce]);
 
-  const label = paused ? 'Lanjutkan animasi' : 'Jeda animasi';
+  const label = paused ? t('resumeAnim') : t('pauseAnim');
   return (
     <>
       <div className={styles.scene} aria-hidden="true">

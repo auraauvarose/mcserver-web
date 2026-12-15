@@ -1,7 +1,14 @@
 export const GIB = 1024 ** 3;
 export const MIB = 1024 ** 2;
 
-const LOCALE = 'id-ID';
+/** Diatur i18n saat bahasa berubah; `${count(1.5)}` jadi "1,5" (id) atau "1.5" (en). */
+let LOCALE = 'id-ID';
+
+export function setLocale(value: string): void {
+  LOCALE = value;
+}
+
+export const locale = (): string => LOCALE;
 
 export function count(value: number | null | undefined, digits = 2): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
@@ -27,16 +34,17 @@ export function gib(value: number | null | undefined): string {
   return bytes(value, GIB, 'GiB');
 }
 
-/** 46560000 ms → "12j 56m" */
+/** 46560000 ms → "12j 56m" (id) / "12h 56m" (en) */
 export function duration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) return '–';
   const totalSeconds = Math.floor(ms / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const [day, hour] = LOCALE === 'id-ID' ? ['h', 'j'] : ['d', 'h'];
   const parts: string[] = [];
-  if (days) parts.push(`${days}h`);
-  if (hours) parts.push(`${hours}j`);
+  if (days) parts.push(`${days}${day}`);
+  if (hours) parts.push(`${hours}${hour}`);
   if (!days && minutes) parts.push(`${minutes}m`);
   return parts.join(' ') || '<1m';
 }
@@ -53,8 +61,8 @@ export function clockTime(epochSeconds: number | null | undefined): string {
 
 /** Panel menulis "2026-12-30 00:00:00 +0700"; tampilkan tanpa zona. */
 export function banUntil(entry: { permanent?: boolean; expires?: string | null }): string {
-  if (entry.permanent) return 'Permanen';
-  if (!entry.expires) return 'Tanpa kedaluwarsa';
+  if (entry.permanent) return LOCALE === 'id-ID' ? 'Permanen' : 'Permanent';
+  if (!entry.expires) return LOCALE === 'id-ID' ? 'Tanpa kedaluwarsa' : 'No expiry';
   return entry.expires.replace(/\s[+-]\d{4}$/, '').replace(/:00$/, '');
 }
 

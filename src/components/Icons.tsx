@@ -64,6 +64,7 @@ export const Sprite = memo(function Sprite() {
         <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-1.8 7M21 4v6h-6"/></symbol>
         <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
         <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+        <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
         <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 1 21h22zM12 10v4m0 3v.3"/></symbol>
         <symbol id="ram" viewBox="0 0 24 24"><path d="M2 6h20v11H2zM6 10v3m4-3v3m4-3v3m4-3v3M5 17v2m5-2v2m4-2v2m5-2v2"/></symbol>
         <symbol id="disk" viewBox="0 0 24 24"><path d="m2 13 4-9h12l4 9v7H2zm0 0h20M6 16.5h1m4 0h1"/></symbol>
@@ -78,7 +79,7 @@ export const Sprite = memo(function Sprite() {
 
 type IconName = 'block' | 'face' | 'stop' | 'book' | 'clock' | 'grid' | 'users' | 'ban' | 'terminal'
   | 'upload' | 'copy' | 'chip' | 'next' | 'pin' | 'signal' | 'refresh' | 'check' | 'close' | 'alert'
-  | 'ram' | 'disk' | 'music' | 'pause' | 'play' | 'lock';
+  | 'ram' | 'disk' | 'music' | 'pause' | 'play' | 'lock' | 'menu';
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
   return (

@@ -66,6 +66,9 @@ export default function App() {
   const [logSource, setLogSource] = useState<'archive' | 'local'>('archive');
   const source = t(logSource === 'local' ? 'logSourceLocal' : 'logSourceArchive');
   const [toast, setToast] = useState('');
+  const [navOpen, setNavOpen] = useState(false);
+  const burger = useRef<HTMLButtonElement>(null);
+  const drawerClose = useRef<HTMLButtonElement>(null);
   const logFile = useRef<HTMLInputElement>(null);
   const banFile = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
@@ -83,6 +86,23 @@ export default function App() {
   useEffect(() => {
     document.title = `MabarMC | ${t(TITLES[view])}`;
   }, [view, lang]);
+
+  // Menu geser hanya untuk layar sempit; tutup saat pindah halaman atau tekan Escape.
+  useEffect(() => {
+    setNavOpen(false);
+  }, [view]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    drawerClose.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setNavOpen(false);
+      burger.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navOpen]);
 
   // Satu laporan per pemuatan halaman; server menahan duplikat per IP 6 jam.
   useEffect(() => {
@@ -151,8 +171,40 @@ export default function App() {
               ))}
             </nav>
             <LangSwitch />
+            <button ref={burger} type="button" className={styles.burger} aria-expanded={navOpen}
+              aria-controls="mobile-nav" aria-label={t('openMenu')} title={t('openMenu')}
+              onClick={() => setNavOpen(open => !open)}>
+              <Icon name="menu" />
+            </button>
           </div>
         </header>
+
+        <AnimatePresence>
+          {navOpen && (
+            <motion.button key="scrim" type="button" className={styles.scrim} aria-label={t('closeMenu')}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: reduce ? 0 : 0.18 }} onClick={() => setNavOpen(false)} />
+          )}
+          {navOpen && (
+            <motion.nav key="drawer" id="mobile-nav" className={styles.drawer} aria-label={t('mainMenu')}
+              initial={reduce ? false : { x: 26, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 26, opacity: 0 }}
+              transition={{ duration: reduce ? 0 : 0.2, ease: [0.22, 0.9, 0.28, 1] }}>
+              <div className={styles.drawerHead}>
+                <strong>{t('mainMenu')}</strong>
+                <button ref={drawerClose} type="button" className={shared.iconButton}
+                  aria-label={t('closeMenu')} title={t('closeMenu')} onClick={() => setNavOpen(false)}>
+                  <Icon name="close" />
+                </button>
+              </div>
+              {MENU.map(item => (
+                <a key={item.id} href={`#${item.id}`} aria-current={view === item.id ? 'page' : undefined}
+                  onClick={() => setNavOpen(false)}>
+                  <Icon name={item.icon} /><span>{t(item.label)}</span>
+                </a>
+              ))}
+            </motion.nav>
+          )}
+        </AnimatePresence>
 
         <main className={styles.page} id="isi">
           <Banner status={status ?? snapshot?.status ?? null} address={snapshot?.address ?? '164.152.123.74:25951'} loading={loading} />

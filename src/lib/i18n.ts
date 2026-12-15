@@ -25,6 +25,8 @@ const STRINGS = {
   brandSub: ['DASBOR SERVER', 'SERVER DASHBOARD'],
   brandLabel: ['MabarMC — ringkasan', 'MabarMC — summary'],
   mainMenu: ['Menu utama', 'Main menu'],
+  openMenu: ['Buka menu', 'Open menu'],
+  closeMenu: ['Tutup menu', 'Close menu'],
   pages: ['Halaman', 'Pages'],
   langLabel: ['Bahasa', 'Language'],
   langId: ['Indonesia', 'Indonesian'],

@@ -118,7 +118,11 @@ export default function App() {
   const remoteBans = snapshot?.bans ?? null;
   const shownBans = banLocal ? bans : bans ?? remoteBans;
   const panelState = snapshot
-    ? snapshot.key_ok ? (snapshot.panel_live ? t('panelLive') : t('panelDelayed')) : snapshot.panel_error ? t('panelReject') : t('panelNoKey')
+    ? snapshot.key_ok
+      ? snapshot.server_state === 'offline' && !snapshot.status?.online
+        ? t('panelAsleep')
+        : snapshot.panel_live ? t('panelLive') : t('panelDelayed')
+      : snapshot.panel_error ? t('panelReject') : t('panelNoKey')
     : t('connecting');
 
   const readFile = useCallback(async (event: ChangeEvent<HTMLInputElement>, kind: 'log' | 'ban') => {
@@ -207,7 +211,7 @@ export default function App() {
         </AnimatePresence>
 
         <main className={styles.page} id="isi">
-          <Banner status={status ?? snapshot?.status ?? null} address={snapshot?.address ?? '164.152.123.74:25951'} loading={loading} />
+          <Banner status={status ?? snapshot?.status ?? null} address={snapshot?.address ?? 'sg-sgp10.altare.global:25543'} bedrock={snapshot?.bedrock ?? 'sg-sgp10.altare.global:25600'} loading={loading} />
           <Tiles status={status ?? snapshot?.status ?? null} checked={checked ?? snapshot?.status_at ?? null}
             bans={shownBans?.length ?? null} local={banLocal} loading={loading} onImport={() => banFile.current?.click()} onRefresh={refresh} />
 

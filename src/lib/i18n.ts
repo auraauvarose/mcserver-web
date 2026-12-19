@@ -34,10 +34,11 @@ const STRINGS = {
 
   // Status panel di bilah samping
   panelState: ['Panel: {state}', 'Panel: {state}'],
-  panelLive: ['Solare · langsung', 'Solare · live'],
-  panelDelayed: ['Solare · tertunda', 'Solare · delayed'],
-  panelReject: ['Panel menolak kunci', 'Panel rejected the key'],
-  panelNoKey: ['Panel belum diatur', 'Panel not configured yet'],
+  panelLive: ['Altare · langsung', 'Altare · live'],
+  panelDelayed: ['Altare · tertunda', 'Altare · delayed'],
+  panelReject: ['Altare menolak kunci', 'Altare rejected the key'],
+  panelNoKey: ['Altare belum diatur', 'Altare not configured yet'],
+  panelAsleep: ['Server tidur · join untuk membangunkan', 'Server asleep · join to wake it'],
   connecting: ['Menghubungkan', 'Connecting'],
   localNotice: ['Sebagian data berasal dari file lokal.', 'Some data comes from local files.'],
 
@@ -47,6 +48,8 @@ const STRINGS = {
   copied: ['Tersalin', 'Copied'],
   copyHint: ['Pilih Salin atau tekan Ctrl+C.', 'Select it and press Ctrl+C.'],
   copyIp: ['Salin IP', 'Copy IP'],
+  copyBedrock: ['Salin Bedrock', 'Copy Bedrock'],
+  regionLabel: ['Singapura', 'Singapore'],
   connectionAria: ['Koneksi server', 'Server connection'],
 
   // Papan angka
@@ -62,7 +65,7 @@ const STRINGS = {
 
   // Konsol & log
   logTitle: ['Log server', 'Server log'],
-  logSourceArchive: ['Arsip Solare', 'Solare archive'],
+  logSourceArchive: ['Log Altare', 'Altare log'],
   logSourceLocal: ['Log lokal', 'Local log'],
   viewAll: ['Lihat semua', 'View all'],
   toLatest: ['Ke baris terbaru', 'To newest line'],
@@ -102,7 +105,7 @@ const STRINGS = {
   readingBans: ['Membaca daftar ban…', 'Reading the ban list…'],
   bansNoPanel: ['Panel belum menyediakan daftar ban. Impor banned-players.json dari folder utama server.', 'The panel does not provide a ban list. Import banned-players.json from the server root folder.'],
   localFile: ['File lokal', 'Local file'],
-  panelSolare: ['Panel Solare', 'Solare panel'],
+  panelSolare: ['Berkas Altare', 'Altare files'],
   bansCount: ['{n} pemain dengan ban aktif.', '{n} players with active bans.'],
   noBanned: ['Tidak ada pemain yang diblokir.', 'No players are blocked.'],
   expiredIgnored: ['Ban kedaluwarsa tidak dihitung.', 'Expired bans are not counted.'],
@@ -125,12 +128,12 @@ const STRINGS = {
   resourcesTitle: ['Sumber daya', 'Resources'],
   loadingState: ['Memuat', 'Loading'],
   delayedState: ['Tertunda', 'Delayed'],
-  archiveState: ['Arsip Solare', 'Solare archive'],
+  archiveState: ['Menunggu data Altare', 'Waiting for Altare data'],
   uptime: ['Waktu aktif', 'Uptime'],
   network: ['Jaringan', 'Network'],
   readingUsage: ['Membaca pemakaian server…', 'Reading server usage…'],
-  panelNoResponse: ['Panel tidak merespons. Coba cek ulang status server.', 'The panel is not responding. Try refreshing the server status.'],
-  panelNoUsage: ['Panel belum membagikan data pemakaian.', 'The panel has not shared usage data.'],
+  panelNoResponse: ['Altare tidak merespons. Coba cek ulang status server.', 'Altare is not responding. Try refreshing the server status.'],
+  panelNoUsage: ['Altare belum mengumpulkan data pemakaian. Angka muncul setelah server sempat berjalan.', 'Altare has not collected usage data yet. Numbers appear after the server has been running.'],
 
   // Musik
   musicTitle: ['Musik Minecraft', 'Minecraft music'],
@@ -160,7 +163,7 @@ const STRINGS = {
   // Lain-lain
   pauseAnim: ['Jeda animasi', 'Pause animation'],
   resumeAnim: ['Lanjutkan animasi', 'Resume animation'],
-  footerNote: ['Status publik mcsrvstat (cache 5 menit) · panel dibaca tiap beberapa detik · halaman ini publik', 'Public mcsrvstat status (5-minute cache) · panel read every few seconds · this page is public'],
+  footerNote: ['Status publik mcsrvstat (cache 5 menit) · log dibaca dari Altare tiap 20 detik · halaman ini publik', 'Public mcsrvstat status (5-minute cache) · log read from Altare every 20 seconds · this page is public'],
 } as const;
 
 export type TranslationKey = keyof typeof STRINGS;

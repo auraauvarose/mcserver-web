@@ -34,7 +34,7 @@ export function Resources({ snapshot, archived, live }: {
   const diskMax = archived ? 25 * GIB : stats?.disk_limit_bytes ?? (limits?.disk && limits.disk * MIB);
   const rx = usage?.network_rx_bytes;
   const tx = usage?.network_tx_bytes;
-  const state = archived ? t('archiveState') : !snapshot ? t('loadingState') : live && usage ? 'Solare' : t('delayedState');
+  const state = archived ? t('archiveState') : !snapshot ? t('loadingState') : live && usage && usage.cpu_absolute != null ? 'Altare' : t('delayedState');
 
   return (
     <section className={shared.pane} aria-labelledby="resources-title">

@@ -72,6 +72,7 @@ export type LogKind = 'Masuk' | 'Keluar' | 'Info' | 'Warn' | 'Error' | 'Lainnya'
 
 export interface ServerSnapshot {
   address: string | null;
+  bedrock: string | null;
   key_ok: boolean;
   panel_live: boolean;
   panel_error: string | null;
@@ -91,6 +92,7 @@ export interface ServerSnapshot {
   log_lines: LogLine[];
   log_at: number | null;
   log_error: string | null;
+  server_state?: string | null;
   version: number;
 }
 

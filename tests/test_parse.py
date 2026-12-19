@@ -9,6 +9,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 spec = importlib.util.spec_from_file_location('aura_app', ROOT / 'app.py')
 app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(app)
@@ -58,5 +59,17 @@ uuid = app.parse_log_line('[16:22:02] [Server thread/INFO]: uuid 00000000-0000-0
 cek('00000000-0000' not in uuid['message'], 'UUID harus disamarkan')
 
 cek(app.parse_log_line('   ') is None, 'baris kosong diabaikan')
+
+
+# Format log Altare (Paper 26.3): peristiwa pemain ditulis "System chat: ...".
+altare_masuk = app.parse_log_line('[16:07:02] [Server thread/INFO]: System chat: auraauvarose joined the game')
+cek(altare_masuk['player'] == 'auraauvarose', 'nama pemain Altare terbaca')
+cek(altare_masuk['action'] == 'Masuk', 'peristiwa Altare joined -> Masuk')
+
+altare_keluar = app.parse_log_line('[16:08:52] [Server thread/INFO]: System chat: auraauvarose left the game')
+cek(altare_keluar['action'] == 'Keluar', 'peristiwa Altare left -> Keluar')
+
+altare_ip = app.parse_log_line('[16:07:02] [Server thread/INFO]: auraauvarose[/45.198.10.173:50166] logged in')
+cek('45.198.10.173' not in altare_ip['message'], 'IP pemain Altare disamarkan')
 
 print(f'lolos {kasus} pemeriksaan')

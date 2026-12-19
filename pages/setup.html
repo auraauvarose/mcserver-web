@@ -129,17 +129,17 @@
     <main>
       <h1>Pasang kunci panel</h1>
       <p class="note">
-        Halaman ini hanya sekali pakai. Kunci disimpan di server, tidak dikirim ke peramban lain, dan
-        halaman ini ditutup setelah kunci tersimpan.
+        Halaman ini hanya sekali pakai. Token disimpan di server, tidak dikirim ke peramban lain, dan
+        halaman ini ditutup setelah token tersimpan.
       </p>
       <ol>
-        <li>Buka panel Solare → <b>Account Settings</b> → <b>API Credentials</b>.</li>
-        <li>Buat kunci bertipe <b>Client</b> dengan izin baca: <code>websocket.connect</code>, <code>control.console</code>.</li>
-        <li>Tempel kunci di bawah, lalu simpan.</li>
+        <li>Buka console Altare → <b>Team</b> → <b>Settings</b> → <b>API tokens</b>.</li>
+        <li>Buat token: preset <b>Custom</b>, centang <code>servers:view</code>, <code>servers:files</code>, <code>servers:console</code>. Jangan centang yang mengubah/menghapus.</li>
+        <li>Tempel token <code>alt_...</code> di bawah, lalu simpan.</li>
       </ol>
       <form id="form" novalidate>
-        <label for="key">Kunci API klien</label>
-        <input id="key" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="ptlc_..." required />
+        <label for="key">Token API Altare</label>
+        <input id="key" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="alt_..." required />
         <input id="csrf" type="hidden" value="__CSRF__" />
         <button type="submit" id="submit">Simpan kunci</button>
       </form>

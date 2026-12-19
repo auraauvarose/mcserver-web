@@ -18,14 +18,7 @@ export interface StreamResult {
   setLocalBans: (bans: BanEntry[]) => void;
 }
 
-export const ARCHIVE_LOG: LogLine[] = [
-  { time: '15:34:04', level: 'WARN', kind: 'Warn', message: 'Server running in offline/insecure mode.' },
-  { time: '15:34:05', level: 'INFO', kind: 'Info', message: 'Preparing level "world" (1398ms)' },
-  { time: '15:34:06', level: 'INFO', kind: 'Info', message: 'Done (31.898s)! For help, type "help"' },
-  { time: '15:34:13', level: 'INFO', kind: 'Info', message: 'This server is running Paper version 26.3-277-ver' },
-  { time: '16:16:43', level: 'INFO', kind: 'Masuk', message: 'DahIcee joined the game', player: 'DahIcee', action: 'Masuk' },
-  { time: '16:17:12', level: 'INFO', kind: 'Keluar', message: 'DahIcee left the game', player: 'DahIcee', action: 'Keluar' },
-];
+export const ARCHIVE_LOG: LogLine[] = [];
 
 function withUid(lines: LogLine[], offset: number): LogItem[] {
   return lines.map((line, index) => ({ ...line, uid: offset + index }));
@@ -33,15 +26,15 @@ function withUid(lines: LogLine[], offset: number): LogItem[] {
 
 /**
  * Membaca /api/sse. Setiap pesan berisi potret lengkap server, jadi tidak ada
- * state yang perlu digabung di sisi klien. Tanpa panel, log arsip tetap tampil.
+ * state yang perlu digabung di sisi klien.
  */
 export function useServerStream(): StreamResult {
   const [snapshot, setSnapshot] = useState<ServerSnapshot | null>(null);
-  const [log, setLog] = useState<LogItem[]>(() => withUid(ARCHIVE_LOG, 0));
+  const [log, setLog] = useState<LogItem[]>([]);
   const [connection, setConnection] = useState<ConnectionState>({ phase: 'connecting', attempt: 0 });
   const [local, setLocal] = useState(false);
   const seen = useRef(new Set<string>());
-  const uid = useRef(ARCHIVE_LOG.length);
+  const uid = useRef(0);
 
   const remember = useCallback((lines: LogLine[]) => {
     const fresh: LogItem[] = [];

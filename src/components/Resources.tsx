@@ -7,13 +7,6 @@ import { useT } from '../lib/useT';
 import shared from '../styles/shared.module.css';
 import styles from './Resources.module.css';
 
-const archive = {
-  cpu_absolute: 1.5,
-  memory_bytes: 901.89 * MIB,
-  disk_bytes: 441.59 * MIB,
-  uptime: (12 * 3600 + 56 * 60 + 40) * 1000,
-};
-
 function size(value: number | null | undefined) {
   if (value == null) return '–';
   const [scale, unit] = value >= GIB ? [GIB, 'GiB'] : value >= MIB ? [MIB, 'MiB'] : [1024, 'KiB'];
@@ -25,13 +18,13 @@ export function Resources({ snapshot, archived, live }: {
 }) {
   const t = useT();
   const usage = snapshot?.resources?.resources;
-  const data = archived ? archive : usage;
+  const data = usage;
   const limits = snapshot?.resources?.limits;
   const stats = snapshot?.stats;
   const cpu = stats?.cpu_pct ?? data?.cpu_absolute ?? null;
-  const cpuLimit = archived ? 100 : stats?.cpu_limit ?? limits?.cpu;
-  const memoryMax = archived ? 5 * GIB : stats?.memory_limit_bytes ?? (limits?.memory && limits.memory * MIB);
-  const diskMax = archived ? 25 * GIB : stats?.disk_limit_bytes ?? (limits?.disk && limits.disk * MIB);
+  const cpuLimit = stats?.cpu_limit ?? limits?.cpu;
+  const memoryMax = stats?.memory_limit_bytes ?? (limits?.memory && limits.memory * MIB);
+  const diskMax = stats?.disk_limit_bytes ?? (limits?.disk && limits.disk * MIB);
   const rx = usage?.network_rx_bytes;
   const tx = usage?.network_tx_bytes;
   const state = archived ? t('archiveState') : !snapshot ? t('loadingState') : live && usage && usage.cpu_absolute != null ? 'Altare' : t('delayedState');
@@ -54,7 +47,6 @@ export function Resources({ snapshot, archived, live }: {
           </div>
           <dl className={styles.details}>
             <dt>{t('uptime')}</dt><dd>{duration(stats?.uptime_ms ?? data.uptime)}</dd>
-            {archived && <><dt>Build Paper</dt><dd>26.3-277</dd></>}
             {(rx != null || tx != null) && <>
               <dt>{t('network')}{rx != null && tx != null && ` · ${size(rx + tx)}`}</dt>
               <dd>↓ {size(rx)} · ↑ {size(tx)}</dd>

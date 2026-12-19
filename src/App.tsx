@@ -211,7 +211,7 @@ export default function App() {
         </AnimatePresence>
 
         <main className={styles.page} id="isi">
-          <Banner status={status ?? snapshot?.status ?? null} address={snapshot?.address ?? 'sg-sgp10.altare.global:25543'} bedrock={snapshot?.bedrock ?? 'sg-sgp10.altare.global:25600'} loading={loading} />
+          <Banner status={status ?? snapshot?.status ?? null} address={snapshot?.address ?? 'mc.auraauvarose.my.id'} bedrock={snapshot?.bedrock ?? 'mc.auraauvarose.my.id:25600'} loading={loading} />
           <Tiles status={status ?? snapshot?.status ?? null} checked={checked ?? snapshot?.status_at ?? null}
             bans={shownBans?.length ?? null} local={banLocal} loading={loading} onImport={() => banFile.current?.click()} onRefresh={refresh} />
 

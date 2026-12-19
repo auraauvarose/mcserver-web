@@ -6,6 +6,8 @@ dilayani oleh layanan Python stdlib yang membaca Altare API.
 - Situs: <https://mcserver.auraauvarose.my.id>
 - Alamat game: `mc.auraauvarose.my.id` (Java, SRV → `sg-sgp10.altare.global:25543`)
   · Bedrock `mc.auraauvarose.my.id:25600`
+- Resource realtime (RAM/CPU/disk/jaringan) dari panel Pterodactyl `panel.altare.global`
+  dengan kunci `ptlc_` (`PTERO_API_KEY` di config.json); API token `alt_` tidak boleh membuka live console.
 - Hosting: Altare (Singapura), server id `253dab6b-b011-44a1-b5dc-43865cf837ab`
 
 ## Arsitektur

@@ -41,11 +41,12 @@ ADDR = os.environ.get('AURA_ADDR', '127.0.0.1')
 PORT = int(os.environ.get('AURA_PORT', '8097'))
 ALTARE_API = 'https://console.altare.gg/api'
 DEFAULT_SERVER = '253dab6b-b011-44a1-b5dc-43865cf837ab'
-DEFAULT_ADDRESS = 'sg-sgp10.altare.global:25543'
-DEFAULT_BEDROCK = 'sg-sgp10.altare.global:25600'
+DEFAULT_ADDRESS = 'mc.auraauvarose.my.id'
+DEFAULT_BEDROCK = 'mc.auraauvarose.my.id:25600'
 UA = 'aura-dashboard/2.0 (+https://mcserver.auraauvarose.my.id)'
 STATUS_BASE = 'https://api.mcsrvstat.us/3/'
 LOG_POLL = 20          # berkas log game: 3 permintaan/menit, jauh di bawah batas 600
+LIVE_POLL = 5          # /resources panel Pterodactyl: murah dan realtime
 FILES_POLL = 180       # properties + daftar ban jarang berubah
 STATUS_POLL = 60       # mcsrvstat punya cache 5 menit di sisi mereka
 ANALYTICS_POLL = 300   # batas resource nyaris tetap
@@ -68,7 +69,10 @@ STATE: dict = {
     'log_at': None,
     'log_error': None,
     'limits': None,
-    'state': None,
+    'live': None,
+    'live_state': None,
+    'analytics_usage': None,
+    'analytics_state': None,
 }
 STATE_LOCK = threading.Lock()
 BROADCAST = threading.Condition()
@@ -202,6 +206,7 @@ def poll_status():
     with STATE_LOCK:
         STATE['status'] = data
         STATE['status_at'] = time.time()
+    refresh_resources()
 
 
 def number(value):
@@ -216,8 +221,8 @@ def number(value):
 
 
 def fetch_analytics():
-    """Batas resource + keadaan server. Titik pemakaian CPU/RAM hanya ada bila
-    Altare sudah sempat mengumpulkannya; kalau belum, biarkan kosong."""
+    """Batas resource + keadaan server dari Altare. Titik pemakaian CPU/RAM di
+    sini baru terisi setelah Altare sempat mengumpulkannya."""
     data = request(server_path('/analytics'), timeout=25)
     limits = (data or {}).get('limits') or {}
     memory = number(limits.get('memoryMb'))
@@ -245,16 +250,76 @@ def fetch_analytics():
     }
     with STATE_LOCK:
         STATE['limits'] = {'memory': memory, 'disk': disk, 'cpu': cpu}
-        STATE['state'] = state
+        STATE['analytics_state'] = state
+        STATE['analytics_usage'] = usage if latest else None
+    refresh_resources()
+
+
+def panel_key():
+    return str(CONFIG.get('PTERO_API_KEY') or '').strip()
+
+
+def panel_request(path, timeout=15):
+    """GET ke panel Pterodactyl Altare (panel.altare.global) dengan kunci klien
+    ptlc_ — hanya dipakai untuk /resources (pemakaian langsung)."""
+    base = str(CONFIG.get('PTERO_PANEL') or 'https://panel.altare.global').rstrip('/')
+    req = urllib.request.Request(base + path, headers={
+        'Accept': 'application/json',
+        'User-Agent': UA,
+        'Authorization': f"Bearer {panel_key()}",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            return json.loads(response.read().decode('utf-8', 'replace'))
+    except urllib.error.HTTPError as exc:
+        raise PanelError(f'HTTP {exc.code}') from None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise PanelError(str(exc.reason if hasattr(exc, 'reason') else exc)) from None
+
+
+def fetch_live_resources():
+    """Pemakaian RAM/CPU/disk/jaringan realtime dari panel."""
+    ident = sanitize(CONFIG.get('PTERO_SERVER') or 'ab414889', 40)
+    data = panel_request(f'/api/client/servers/{ident}/resources')
+    attrs = (data or {}).get('attributes') or {}
+    res = attrs.get('resources') or {}
+    if not isinstance(res, dict):
+        raise PanelError('resources tidak berbentuk objek')
+    usage = {
+        'memory_bytes': number(res.get('memory_bytes')),
+        'cpu_absolute': number(res.get('cpu_absolute')),
+        'disk_bytes': number(res.get('disk_bytes')),
+        'network_rx_bytes': number(res.get('network_rx_bytes')),
+        'network_tx_bytes': number(res.get('network_tx_bytes')),
+        'uptime': number(res.get('uptime')),
+    }
+    with STATE_LOCK:
+        STATE['live'] = usage
+        STATE['live_state'] = str(attrs.get('current_state') or '') or None
+    refresh_resources()
+
+
+def refresh_resources():
+    with STATE_LOCK:
+        limits = STATE['limits'] or {}
+        usage = STATE['live'] or STATE['analytics_usage'] or {
+            'memory_bytes': None, 'cpu_absolute': None, 'disk_bytes': None,
+            'network_rx_bytes': None, 'network_tx_bytes': None, 'uptime': None,
+        }
+        state = STATE['live_state'] or STATE['analytics_state']
+        if not state and STATE['status']:
+            state = 'running' if STATE['status'].get('online') else 'offline'
+        memory, disk, cpu = limits.get('memory'), limits.get('disk'), limits.get('cpu')
         STATE['resources'] = {
-            'current_state': state or ('running' if STATE['status'] and STATE['status'].get('online') else 'offline'),
+            'current_state': state or 'unknown',
             'is_suspended': False,
             'resources': usage,
             'limits': {'memory': memory, 'disk': disk, 'cpu': cpu},
         }
+        uptime = usage.get('uptime')
         STATE['stats'] = {
-            'uptime_ms': None,
-            'cpu_pct': usage['cpu_absolute'],
+            'uptime_ms': int(uptime) if uptime and uptime > 0 else None,
+            'cpu_pct': usage.get('cpu_absolute'),
             'cpu_limit': int(cpu) if cpu else None,
             'memory_limit_bytes': int(memory * 1024 * 1024) if memory else None,
             'disk_limit_bytes': int(disk * 1024 * 1024) if disk else None,
@@ -381,14 +446,18 @@ def fetch_caps():
 
 
 def worker():
-    """Satu putaran: log tiap 20 detik, berkas lain sesuai jadwalnya."""
+    """Satu putaran: log tiap 20 detik, pemakaian live tiap 5 detik bila kunci
+    panel ada, berkas lain sesuai jadwalnya."""
     ready = False
     # Sebar permintaan pertama supaya tidak menabrak API berbarengan:
     # berkas pada detik ke-15, analytics pada detik ke-30, lalu tiap jeda normal.
     now = time.time()
     files_at = now - FILES_POLL + 15
     analytics_at = now - ANALYTICS_POLL + 30
+    logs_at = 0.0
+    live_at = 0.0
     backoff = 0.0
+    live_error = None
     while True:
         started = time.time()
         try:
@@ -397,7 +466,9 @@ def worker():
                 ready = True
                 log(f"server Altare: {STATE['server']}")
                 fetch_caps()
-            fetch_logs()
+            if time.time() - logs_at >= LOG_POLL:
+                logs_at = time.time()
+                fetch_logs()
             if time.time() - files_at > FILES_POLL:
                 files_at = time.time()
                 if STATE['caps'] and STATE['caps'].get('bans'):
@@ -431,13 +502,23 @@ def worker():
                 time.sleep(backoff)
         except Exception as exc:  # noqa: BLE001 - pelacakan sederhana
             log(f'putaran gagal: {exc!r}')
+        if panel_key() and time.time() - live_at >= LIVE_POLL:
+            live_at = time.time()
+            try:
+                fetch_live_resources()
+                live_error = None
+            except PanelError as exc:
+                if str(exc) != live_error:
+                    log(f'panel live gagal: {exc}')
+                live_error = str(exc)
         if time.time() - STATE['status_at'] > STATUS_POLL:
             try:
                 poll_status()
             except Exception as exc:  # noqa: BLE001
                 log(f'status gagal: {exc!r}')
         bump()
-        time.sleep(max(1.0, LOG_POLL - (time.time() - started)))
+        tick = LIVE_POLL if panel_key() else LOG_POLL
+        time.sleep(max(1.0, tick - (time.time() - started)))
 
 
 def bump():
@@ -462,7 +543,7 @@ def snapshot():
             'log_at': STATE['log_at'],
             'log_error': STATE['log_error'],
             'log_lines': STATE['log_lines'],
-            'server_state': STATE['state'],
+            'server_state': STATE['live_state'] or STATE['analytics_state'],
             'version': int(time.time()),
         }
     data['bans_total'] = None if data['bans'] is None else len(data['bans'])
